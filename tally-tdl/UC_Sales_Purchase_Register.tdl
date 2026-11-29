@@ -2,7 +2,7 @@
 ;;  UC GST SALES & PURCHASE REGISTER
 ;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
 ;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
-;;  Version      : 1.1  (formula syntax fix)
+;;  Version      : 1.2  (service detail rows show register ledgers only)
 ;;
 ;;  INSTALLATION
 ;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
@@ -390,7 +390,7 @@
     Fields  : UCVHasGST, UCVLedFirst
     Fields  : UCVDate, UCVVchNo, UCVSupInv, UCVSupDate, UCVGSTIN, UCVParty, UCVItem, UCVHSN, UCVQty, UCVUnit, UCVRate, UCVLedger, UCVTaxable, UCVNoGST, UCVGSTRate, UCVCGST, UCVSGST, UCVIGST, UCVRound, UCVInvValue
     Explode : UC Reg Item Part : @@UCShowItemPart
-    Explode : UC Reg Svc Part  : @@UCShowSvcPart
+    Explode : UC Reg Svc Part1 : @@UCShowSvcPart
 
 ;; hidden helper fields (referenced with # by the detail lines / formulas)
 [Field: UCVHasGST]
@@ -546,49 +546,235 @@
 
 ;; -------------------------------------------------------------------------------------
 ;;  Detail part 2 : service / ledger-only lines posted to register ledgers
-;;  (ledger lines that carry inventory allocations are shown in part 1 instead)
+;;  (ledger lines carrying inventory allocations are shown in part 1 instead).
+;;  Built as a chain of single-line parts: part n is exploded only when the voucher
+;;  has at least n service lines, and line n picks the n-th qualifying ledger entry.
+;;  Party, GST, round-off and other non-register ledgers are therefore never shown.
+;;  Evaluated in voucher context. Shows up to 15 service lines per voucher.
 ;; -------------------------------------------------------------------------------------
 
-[Part: UC Reg Svc Part]
-    Lines  : UC Reg Svc Line
-    Repeat : UC Reg Svc Line : LedgerEntries
-
-[Line: UC Reg Svc Line]
-    Fields    : UCCDate, UCCVchNo, UCCSupInv, UCCSupDate, UCCGSTIN, UCCParty
-    Fields    : UCSItem, UCSHSN, UCCQty, UCCUnit, UCCRate, UCSLedger, UCSTaxable, UCSNoGST, UCSGSTRate
-    Fields    : UCCCGST, UCCSGST, UCCIGST, UCCRound, UCCInvValue
-    Invisible : @@UCNotSvcLine
+[Line: UC Reg Svc Base]
+    Fields : UCCDate, UCCVchNo, UCCSupInv, UCCSupDate, UCCGSTIN, UCCParty
+    Fields : UCSItem, UCSHSN, UCCQty, UCCUnit, UCCRate, UCSLedger, UCSTaxable, UCSNoGST, UCSGSTRate
+    Fields : UCCCGST, UCCSGST, UCCIGST, UCCRound, UCCInvValue
 
 [Field: UCSItem]
     Use    : UCCItem
-    Set As : @@UCIndLedger
     Style  : UC Italic
 
 [Field: UCSHSN]
     Use    : UCCHSN
-    Set As : $GSTHSNName
     Style  : UC Italic
 
 [Field: UCSLedger]
     Use    : UCCLedger
-    Set As : $LedgerName
     Style  : UC Italic
 
 [Field: UCSTaxable]
     Use    : UCCTaxable
-    Set As : @@UCSvcTaxVal
     Style  : UC Italic
 
 [Field: UCSNoGST]
     Use    : UCCNoGST
-    Set As : @@UCSvcNoGSTVal
     Style  : UC Italic
 
 [Field: UCSGSTRate]
     Use    : UCCGSTRate
-    Set As : @@UCLineRate
     Style  : UC Italic
 
+[Part: UC Reg Svc Part1]
+    Lines  : UC Reg Svc Line1
+
+[Line: UC Reg Svc Line1]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:1:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:1:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:1:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:1:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:1:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:1:UCFSvcLine
+    Explode : UC Reg Svc Part2 : @@UCSvcCount > 1
+
+[Part: UC Reg Svc Part2]
+    Lines  : UC Reg Svc Line2
+
+[Line: UC Reg Svc Line2]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:2:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:2:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:2:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:2:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:2:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:2:UCFSvcLine
+    Explode : UC Reg Svc Part3 : @@UCSvcCount > 2
+
+[Part: UC Reg Svc Part3]
+    Lines  : UC Reg Svc Line3
+
+[Line: UC Reg Svc Line3]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:3:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:3:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:3:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:3:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:3:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:3:UCFSvcLine
+    Explode : UC Reg Svc Part4 : @@UCSvcCount > 3
+
+[Part: UC Reg Svc Part4]
+    Lines  : UC Reg Svc Line4
+
+[Line: UC Reg Svc Line4]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:4:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:4:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:4:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:4:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:4:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:4:UCFSvcLine
+    Explode : UC Reg Svc Part5 : @@UCSvcCount > 4
+
+[Part: UC Reg Svc Part5]
+    Lines  : UC Reg Svc Line5
+
+[Line: UC Reg Svc Line5]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:5:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:5:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:5:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:5:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:5:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:5:UCFSvcLine
+    Explode : UC Reg Svc Part6 : @@UCSvcCount > 5
+
+[Part: UC Reg Svc Part6]
+    Lines  : UC Reg Svc Line6
+
+[Line: UC Reg Svc Line6]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:6:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:6:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:6:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:6:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:6:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:6:UCFSvcLine
+    Explode : UC Reg Svc Part7 : @@UCSvcCount > 6
+
+[Part: UC Reg Svc Part7]
+    Lines  : UC Reg Svc Line7
+
+[Line: UC Reg Svc Line7]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:7:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:7:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:7:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:7:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:7:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:7:UCFSvcLine
+    Explode : UC Reg Svc Part8 : @@UCSvcCount > 7
+
+[Part: UC Reg Svc Part8]
+    Lines  : UC Reg Svc Line8
+
+[Line: UC Reg Svc Line8]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:8:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:8:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:8:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:8:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:8:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:8:UCFSvcLine
+    Explode : UC Reg Svc Part9 : @@UCSvcCount > 8
+
+[Part: UC Reg Svc Part9]
+    Lines  : UC Reg Svc Line9
+
+[Line: UC Reg Svc Line9]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:9:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:9:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:9:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:9:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:9:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:9:UCFSvcLine
+    Explode : UC Reg Svc Part10 : @@UCSvcCount > 9
+
+[Part: UC Reg Svc Part10]
+    Lines  : UC Reg Svc Line10
+
+[Line: UC Reg Svc Line10]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:10:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:10:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:10:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:10:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:10:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:10:UCFSvcLine
+    Explode : UC Reg Svc Part11 : @@UCSvcCount > 10
+
+[Part: UC Reg Svc Part11]
+    Lines  : UC Reg Svc Line11
+
+[Line: UC Reg Svc Line11]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:11:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:11:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:11:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:11:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:11:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:11:UCFSvcLine
+    Explode : UC Reg Svc Part12 : @@UCSvcCount > 11
+
+[Part: UC Reg Svc Part12]
+    Lines  : UC Reg Svc Line12
+
+[Line: UC Reg Svc Line12]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:12:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:12:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:12:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:12:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:12:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:12:UCFSvcLine
+    Explode : UC Reg Svc Part13 : @@UCSvcCount > 12
+
+[Part: UC Reg Svc Part13]
+    Lines  : UC Reg Svc Line13
+
+[Line: UC Reg Svc Line13]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:13:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:13:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:13:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:13:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:13:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:13:UCFSvcLine
+    Explode : UC Reg Svc Part14 : @@UCSvcCount > 13
+
+[Part: UC Reg Svc Part14]
+    Lines  : UC Reg Svc Line14
+
+[Line: UC Reg Svc Line14]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:14:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:14:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:14:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:14:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:14:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:14:UCFSvcLine
+    Explode : UC Reg Svc Part15 : @@UCSvcCount > 14
+
+[Part: UC Reg Svc Part15]
+    Lines  : UC Reg Svc Line15
+
+[Line: UC Reg Svc Line15]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:15:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:15:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:15:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:15:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:15:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:15:UCFSvcLine
 
 ;; -------------------------------------------------------------------------------------
 ;;  Total line
