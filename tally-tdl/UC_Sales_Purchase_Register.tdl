@@ -1,0 +1,1987 @@
+;; =====================================================================================
+;;  UC GST SALES & PURCHASE REGISTER
+;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
+;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
+;;  Version      : 2.3  (amounts right-aligned, others centred; menu under Display More Reports)
+;;
+;;  INSTALLATION
+;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
+;;    2. TallyPrime > F1 (Help) > TDLs & AddOns > F4 (Manage Local TDLs)
+;;       Load TDL on Startup : Yes
+;;       Location            : full path of this file
+;;    3. Gateway of Tally > Display More Reports > "UC Sales & Purchase Registers" (U)
+;;          S : Sales Register
+;;          P : Purchase Register
+;;
+;;  INSIDE THE REPORT
+;;    F2  : Period (From / To)
+;;    F4  : GST Filter - GST / Non GST / Both
+;;    (Filters screen is retained in the file but not shown on the button bar)
+;;
+;;  HOW VALUES ARE COMPUTED  (no duplicate counting)
+;;    Every ledger line of a voucher is classified into exactly ONE bucket, in this
+;;    order of priority:
+;;        1. GST duty ledger (Tax Type = GST)  -> CGST / SGST / IGST (Cess is shown
+;;                                                only inside Invoice Value)
+;;        2. Round-off ledger                  -> Round Off
+;;        3. Register ledger (configured groups / ledgers) -> Taxable or No-GST value
+;;    Amounts are read ONLY from the accounting side:
+;;        a) voucher-level Ledger Entries posted to register ledgers, and
+;;        b) for Item-Invoice mode vouchers ($IsInvoice = Yes) the Inventory Entries,
+;;           whose ledger is taken from their Accounting Allocation.
+;;    Inventory allocations that sit *inside* a ledger line (voucher / accounting
+;;    mode with items) are NEVER added again - the ledger line already carries the
+;;    amount.  Item-wise rows shown in Detailed view are display-only and use
+;;    separate field names, so they are excluded from the report totals.
+;;
+;;  SIGN CONVENTION
+;;    Sales Register   : Credit to income  = positive (Credit Notes appear negative)
+;;    Purchase Register: Debit to expense  = positive (Debit Notes appear negative)
+;;
+;;  TAXABLE vs NO-GST VALUE
+;;    A register line is "No GST Value" when the voucher carries no CGST/SGST/IGST at
+;;    all, or the line's GST taxability is Exempt / Nil Rated / Non-GST, or (for
+;;    ledger-only lines) the ledger's GST applicability is "Not Applicable".
+;;    Everything else is "Taxable Value".
+;;
+;;  GST RATE
+;;    Voucher row : effective rate = (CGST + SGST + IGST) / Taxable Value x 100
+;;    Detail rows : rate stored on the item / service line of the voucher.
+;; =====================================================================================
+
+
+;; =====================================================================================
+;;  MENU
+;; =====================================================================================
+
+;; Shown under Gateway of Tally > Display More Reports
+;; ("Display Menu" is the internal name of the Display More Reports menu)
+[#Menu: Display Menu]
+    Add : Item     : At End : Blank
+    Add : Key Item : At End : "UC Sales & Purchase Registers" : U : Menu : UC GST Registers Menu
+
+[Menu: UC GST Registers Menu]
+    Title    : "UC Sales & Purchase Registers"
+    Key Item : "Sales Register"    : S : Display : UC Sales Register
+    Key Item : "Purchase Register" : P : Display : UC Purchase Register
+
+
+;; =====================================================================================
+;;  VARIABLES
+;; =====================================================================================
+
+[Variable: UCRegType]
+    Type    : String
+
+[Variable: UCIsPurch]
+    Type    : Logical
+    Default : No
+
+[Variable: UCFromDate]
+    Type    : Date
+
+[Variable: UCToDate]
+    Type    : Date
+
+[Variable: UCParty]
+    Type    : String
+
+[Variable: UCLedger]
+    Type    : String
+
+[Variable: UCVchType]
+    Type    : String
+
+[Variable: UCExtraVch]
+    Type    : String
+
+[Variable: UCInclAcctVch]
+    Type    : Logical
+    Default : Yes
+
+[Variable: UCInclB2B]
+    Type    : Logical
+    Default : Yes
+
+[Variable: UCInclB2C]
+    Type    : Logical
+    Default : Yes
+
+[Variable: UCInclWithGST]
+    Type    : Logical
+    Default : Yes
+
+[Variable: UCInclNoGST]
+    Type    : Logical
+    Default : Yes
+
+[Variable: UCInclCancelled]
+    Type    : Logical
+    Default : No
+
+[Variable: UCInclOptional]
+    Type    : Logical
+    Default : No
+
+[Variable: UCShowDetails]
+    Type    : Logical
+    Default : No
+
+[Variable: UCGrp1]
+    Type    : String
+
+[Variable: UCGrp2]
+    Type    : String
+
+[Variable: UCGrp3]
+    Type    : String
+
+[Variable: UCGrpX1]
+    Type    : String
+
+[Variable: UCGrpX2]
+    Type    : String
+
+[Variable: UCLedX1]
+    Type    : String
+
+[Variable: UCLedX2]
+    Type    : String
+
+[Variable: UCExclLed1]
+    Type    : String
+
+[Variable: UCRoundLed]
+    Type    : String
+
+
+;; =====================================================================================
+;;  REPORTS
+;; =====================================================================================
+
+[Report: UC Register Base]
+    Form     : UC Register
+    Variable : UCRegType, UCIsPurch, UCFromDate, UCToDate, UCParty, UCLedger, UCVchType, UCExtraVch
+    Variable : UCInclAcctVch, UCInclB2B, UCInclB2C, UCInclWithGST, UCInclNoGST
+    Variable : UCInclCancelled, UCInclOptional, UCShowDetails
+    Variable : UCGrp1, UCGrp2, UCGrp3, UCGrpX1, UCGrpX2, UCLedX1, UCLedX2, UCExclLed1, UCRoundLed
+    Set      : UCFromDate      : ##SVFromDate
+    Set      : UCToDate        : ##SVToDate
+    Set      : UCParty         : ""
+    Set      : UCLedger        : ""
+    Set      : UCVchType       : ""
+    Set      : UCExtraVch      : ""
+    Set      : UCInclAcctVch   : Yes
+    Set      : UCInclB2B       : Yes
+    Set      : UCInclB2C       : Yes
+    Set      : UCInclWithGST   : Yes
+    Set      : UCInclNoGST     : Yes
+    Set      : UCInclCancelled : No
+    Set      : UCInclOptional  : No
+    Set      : UCShowDetails   : No
+    Set      : UCGrpX1         : ""
+    Set      : UCGrpX2         : ""
+    Set      : UCLedX1         : ""
+    Set      : UCLedX2         : ""
+    Set      : UCExclLed1      : ""
+    Set      : UCRoundLed      : ""
+
+[Report: UC Sales Register]
+    Use      : UC Register Base
+    Title    : "Sales Register"
+    Set      : UCRegType : "Sales"
+    Set      : UCIsPurch : No
+    Set      : UCGrp1    : "Sales Accounts"
+    Set      : UCGrp2    : "Direct Incomes"
+    Set      : UCGrp3    : "Indirect Incomes"
+
+[Report: UC Purchase Register]
+    Use      : UC Register Base
+    Title    : "Purchase Register"
+    Set      : UCRegType : "Purchase"
+    Set      : UCIsPurch : Yes
+    Set      : UCGrp1    : "Purchase Accounts"
+    Set      : UCGrp2    : "Direct Expenses"
+    Set      : UCGrp3    : "Indirect Expenses"
+
+
+;; =====================================================================================
+;;  MAIN FORM
+;; =====================================================================================
+
+[Form: UC Register]
+    Parts   : UC Reg Title, UC Reg Body
+    Buttons : UC Btn Period, UC Btn GST
+
+[Button: UC Btn GST]
+    Key    : F4
+    Title  : "GST Filter"
+    Action : Modify Variables : UC Register GST Filter
+
+[Button: UC Btn Period]
+    Key    : F2
+    Title  : "Period"
+    Action : Modify Variables : UC Register Period
+
+
+[Part: UC Reg Title]
+    Lines  : UC Reg Title1, UC Reg Title2, UC Reg Title3, UC Reg Title4
+
+[Line: UC Reg Title1]
+    Fields : UC Title Fld
+    Local  : Field : UC Title Fld : Set As : ##SVCurrentCompany
+    Local  : Field : UC Title Fld : Style  : Large Bold
+
+[Line: UC Reg Title2]
+    Fields : UC Title Fld
+    Local  : Field : UC Title Fld : Set As : @@UCTitleText
+    Local  : Field : UC Title Fld : Style  : Normal Bold
+
+[Line: UC Reg Title3]
+    Fields : UC Title Fld
+    Local  : Field : UC Title Fld : Set As : @@UCPeriodText
+
+[Line: UC Reg Title4]
+    Fields : UC Title Fld
+    Local  : Field : UC Title Fld : Set As : @@UCGSTViewText
+    Space Bottom : 0.5
+
+[Field: UC Title Fld]
+    Type       : String
+    Full Width : Yes
+    Align      : Centre
+    Style      : Normal
+
+[Part: UC Reg Body]
+    Lines        : UC Reg Header, UC Reg Vch Line
+    Repeat       : UC Reg Vch Line : UC Reg Vouchers
+    Bottom Lines : UC Reg Total
+    Scroll       : Both
+    Common Border: Yes
+    Total        : UCVTaxable, UCVNoGST, UCVCGST, UCVSGST, UCVIGST, UCVRound, UCVInvValue
+
+
+;; -------------------------------------------------------------------------------------
+;;  Column base fields (format only - no values). Re-used for header, blanks & totals.
+;; -------------------------------------------------------------------------------------
+
+[Field: UCCDate]
+    Type   : Date
+    Width  : 10
+    Format : "Short Date"
+    Border : Thin Left Right
+    Align  : Centre
+
+[Field: UCCVchNo]
+    Type   : String
+    Width  : 15
+    Border : Thin Right
+    Align  : Centre
+
+[Field: UCCSupInv]
+    Type      : String
+    Width     : 14
+    Invisible : @@UCIsSalesReg
+    Border : Thin Right
+    Align  : Centre
+
+[Field: UCCSupDate]
+    Type      : Date
+    Width     : 10
+    Format    : "Short Date"
+    Invisible : @@UCIsSalesReg
+    Border : Thin Right
+    Align  : Centre
+
+[Field: UCCGSTIN]
+    Type   : String
+    Width  : 16
+    Border : Thin Right
+    Align  : Centre
+
+[Field: UCCParty]
+    Type   : String
+    Width  : 28
+    Border : Thin Right
+    Align  : Left
+
+[Field: UCCItem]
+    Type   : String
+    Width  : 30
+    Border : Thin Right
+    Align  : Left
+
+[Field: UCCHSN]
+    Type   : String
+    Width  : 9
+    Border : Thin Right
+    Align  : Centre
+
+[Field: UCCQty]
+    Type   : Number
+    Width  : 9
+    Format : "NoZero, Decimals:3"
+    Border : Thin Right
+    Align  : Centre
+
+[Field: UCCUnit]
+    Type   : String
+    Width  : 5
+    Border : Thin Right
+    Align  : Centre
+
+[Field: UCCRate]
+    Type   : Number
+    Width  : 10
+    Format : "NoZero, Decimals:2"
+    Border : Thin Right
+    Align  : Centre
+
+[Field: UCCLedger]
+    Type   : String
+    Width  : 26
+    Border : Thin Right
+    Align  : Centre
+
+[Field: UCCTaxable]
+    Type   : Amount
+    Width  : 14
+    Format : "NoZero"
+    Border : Thin Right
+    Align  : Right
+
+[Field: UCCNoGST]
+    Type   : Amount
+    Width  : 13
+    Format : "NoZero"
+    Border : Thin Right
+    Align  : Right
+
+[Field: UCCGSTRate]
+    Type   : Number
+    Width  : 6
+    Format : "NoZero, Decimals:2"
+    Border : Thin Right
+    Align  : Centre
+
+[Field: UCCCGST]
+    Type   : Amount
+    Width  : 12
+    Format : "NoZero"
+    Border : Thin Right
+    Align  : Right
+
+[Field: UCCSGST]
+    Type   : Amount
+    Width  : 12
+    Format : "NoZero"
+    Border : Thin Right
+    Align  : Right
+
+[Field: UCCIGST]
+    Type   : Amount
+    Width  : 12
+    Format : "NoZero"
+    Border : Thin Right
+    Align  : Right
+
+[Field: UCCRound]
+    Type   : Amount
+    Width  : 8
+    Format : "NoZero"
+    Border : Thin Right
+    Align  : Right
+
+[Field: UCCInvValue]
+    Type   : Amount
+    Width  : 14
+    Format : "NoZero"
+    Border : Thin Right
+    Align  : Right
+
+
+;; -------------------------------------------------------------------------------------
+;;  Header line
+;; -------------------------------------------------------------------------------------
+
+[Line: UC Reg Header]
+    Fields : UCCDate, UCCVchNo, UCCSupInv, UCCSupDate, UCCGSTIN, UCCParty, UCCItem, UCCHSN, UCCQty, UCCUnit, UCCRate, UCCLedger, UCCTaxable, UCCNoGST, UCCGSTRate, UCCCGST, UCCSGST, UCCIGST, UCCRound, UCCInvValue
+    Border : Thin Top Bottom
+    Local  : Field : Default     : Type   : String
+    Local  : Field : Default     : Style  : Normal Bold
+    Local  : Field : Default     : Lines  : 0
+    Local  : Field : UCCDate     : Set As : "Date"
+    Local  : Field : UCCVchNo    : Set As : "Vch No"
+    Local  : Field : UCCSupInv   : Set As : "Supplier Invoice No"
+    Local  : Field : UCCSupDate  : Set As : "Supplier Invoice Date"
+    Local  : Field : UCCGSTIN    : Set As : "GSTIN"
+    Local  : Field : UCCParty    : Set As : "Name of Party"
+    Local  : Field : UCCItem     : Set As : @@UCItemHead
+    Local  : Field : UCCHSN      : Set As : "HSN/SAC"
+    Local  : Field : UCCQty      : Set As : "Qty"
+    Local  : Field : UCCUnit     : Set As : "Unit"
+    Local  : Field : UCCRate     : Set As : "Rate"
+    Local  : Field : UCCLedger   : Set As : @@UCLedgerHead
+    Local  : Field : UCCTaxable  : Set As : "Taxable Value"
+    Local  : Field : UCCNoGST    : Set As : "No GST Value"
+    Local  : Field : UCCGSTRate  : Set As : "GST Rate %"
+    Local  : Field : UCCCGST     : Set As : "CGST"
+    Local  : Field : UCCSGST     : Set As : "SGST"
+    Local  : Field : UCCIGST     : Set As : "IGST"
+    Local  : Field : UCCRound    : Set As : "Round Off"
+    Local  : Field : UCCInvValue : Set As : "Invoice Value"
+
+
+;; -------------------------------------------------------------------------------------
+;;  Voucher line (one per voucher - the ONLY line that feeds the totals)
+;; -------------------------------------------------------------------------------------
+
+[Line: UC Reg Vch Line]
+    Fields  : UCVHasGST, UCVLedFirst
+    Fields  : UCVDate, UCVVchNo, UCVSupInv, UCVSupDate, UCVGSTIN, UCVParty, UCVItem, UCVHSN, UCVQty, UCVUnit, UCVRate, UCVLedger, UCVTaxable, UCVNoGST, UCVGSTRate, UCVCGST, UCVSGST, UCVIGST, UCVRound, UCVInvValue
+    Explode : UC Reg Item Part : @@UCShowItemPart
+    Explode : UC Reg Svc Part1 : @@UCShowSvcPart
+
+;; hidden helper fields (referenced with # by the detail lines / formulas)
+[Field: UCVHasGST]
+    Type      : Logical
+    Set As    : @@UCHasGST
+    Invisible : Yes
+
+[Field: UCVLedFirst]
+    Type      : String
+    Set As    : @@UCLedFirst
+    Invisible : Yes
+
+[Field: UCVDate]
+    Use    : UCCDate
+    Set As : $Date
+
+[Field: UCVVchNo]
+    Use    : UCCVchNo
+    Set As : @@UCVchNoText
+
+[Field: UCVSupInv]
+    Use    : UCCSupInv
+    Set As : $Reference
+
+[Field: UCVSupDate]
+    Use    : UCCSupDate
+    Set As : $ReferenceDate
+
+[Field: UCVGSTIN]
+    Use    : UCCGSTIN
+    Set As : @@UCGSTIN
+
+[Field: UCVParty]
+    Use    : UCCParty
+    Set As : @@UCPartyText
+
+[Field: UCVItem]
+    Use    : UCCItem
+    Set As : @@UCVItemText
+
+[Field: UCVHSN]
+    Use    : UCCHSN
+    Set As : @@UCVHSNText
+
+[Field: UCVQty]
+    Use    : UCCQty
+    Set As : @@UCVQtyVal
+
+[Field: UCVUnit]
+    Use    : UCCUnit
+    Set As : @@UCVUnitText
+
+[Field: UCVRate]
+    Use    : UCCRate
+    Set As : @@UCVRateVal
+
+[Field: UCVLedger]
+    Use    : UCCLedger
+    Set As : @@UCLedgerList
+
+[Field: UCVTaxable]
+    Use    : UCCTaxable
+    Set As : @@UCVTaxable
+
+[Field: UCVNoGST]
+    Use    : UCCNoGST
+    Set As : @@UCVNoGST
+
+[Field: UCVGSTRate]
+    Use    : UCCGSTRate
+    Set As : @@UCVGSTRate
+
+[Field: UCVCGST]
+    Use    : UCCCGST
+    Set As : @@UCVCGST
+
+[Field: UCVSGST]
+    Use    : UCCSGST
+    Set As : @@UCVSGST
+
+[Field: UCVIGST]
+    Use    : UCCIGST
+    Set As : @@UCVIGST
+
+[Field: UCVRound]
+    Use    : UCCRound
+    Set As : @@UCVRound
+
+[Field: UCVInvValue]
+    Use    : UCCInvValue
+    Set As : @@UCVInvValue
+    Style  : Normal Bold
+
+
+;; -------------------------------------------------------------------------------------
+;;  Detail part 1 : item lines (display only - NOT totalled)
+;; -------------------------------------------------------------------------------------
+
+[Part: UC Reg Item Part]
+    Lines  : UC Reg Item Line
+    Repeat : UC Reg Item Line : AllInventoryEntries
+
+[Line: UC Reg Item Line]
+    Fields : UCCDate, UCCVchNo, UCCSupInv, UCCSupDate, UCCGSTIN, UCCParty
+    Fields : UCIItem, UCIHSN, UCIQty, UCIUnit, UCIRate, UCILedger, UCITaxable, UCINoGST, UCIGSTRate
+    Fields : UCCCGST, UCCSGST, UCCIGST, UCCRound, UCCInvValue
+
+[Field: UCIItem]
+    Use    : UCCItem
+    Set As : @@UCIndItem
+    Style  : UC Italic
+
+[Field: UCIHSN]
+    Use    : UCCHSN
+    Set As : @@UCItemLineHSN
+    Style  : UC Italic
+
+[Field: UCIQty]
+    Use    : UCCQty
+    Set As : @@UCNumQty
+    Style  : UC Italic
+
+[Field: UCIUnit]
+    Use    : UCCUnit
+    Set As : @@UCItemUnit
+    Style  : UC Italic
+
+[Field: UCIRate]
+    Use    : UCCRate
+    Set As : @@UCItemRate
+    Style  : UC Italic
+
+[Field: UCILedger]
+    Use    : UCCLedger
+    Set As : @@UCInvLed
+    Style  : UC Italic
+
+[Field: UCITaxable]
+    Use    : UCCTaxable
+    Set As : @@UCItemTaxVal
+    Style  : UC Italic
+
+[Field: UCINoGST]
+    Use    : UCCNoGST
+    Set As : @@UCItemNoGSTVal
+    Style  : UC Italic
+
+[Field: UCIGSTRate]
+    Use    : UCCGSTRate
+    Set As : @@UCLineRate
+    Style  : UC Italic
+
+
+;; -------------------------------------------------------------------------------------
+;;  Detail part 2 : service / ledger-only lines posted to register ledgers
+;;  (ledger lines carrying inventory allocations are shown in part 1 instead).
+;;  Built as a chain of single-line parts: part n is exploded only when the voucher
+;;  has at least n service lines, and line n picks the n-th qualifying ledger entry.
+;;  Party, GST, round-off and other non-register ledgers are therefore never shown.
+;;  Evaluated in voucher context. Shows up to 15 service lines per voucher.
+;; -------------------------------------------------------------------------------------
+
+[Line: UC Reg Svc Base]
+    Fields : UCCDate, UCCVchNo, UCCSupInv, UCCSupDate, UCCGSTIN, UCCParty
+    Fields : UCSItem, UCSHSN, UCCQty, UCCUnit, UCCRate, UCSLedger, UCSTaxable, UCSNoGST, UCSGSTRate
+    Fields : UCCCGST, UCCSGST, UCCIGST, UCCRound, UCCInvValue
+
+[Field: UCSItem]
+    Use    : UCCItem
+    Style  : UC Italic
+
+[Field: UCSHSN]
+    Use    : UCCHSN
+    Style  : UC Italic
+
+[Field: UCSLedger]
+    Use    : UCCLedger
+    Style  : UC Italic
+
+[Field: UCSTaxable]
+    Use    : UCCTaxable
+    Style  : UC Italic
+
+[Field: UCSNoGST]
+    Use    : UCCNoGST
+    Style  : UC Italic
+
+[Field: UCSGSTRate]
+    Use    : UCCGSTRate
+    Style  : UC Italic
+
+[Part: UC Reg Svc Part1]
+    Lines  : UC Reg Svc Line1
+
+[Line: UC Reg Svc Line1]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:1:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:1:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:1:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:1:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:1:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:1:UCFSvcLine
+    Explode : UC Reg Svc Part2 : @@UCSvcCount > 1
+
+[Part: UC Reg Svc Part2]
+    Lines  : UC Reg Svc Line2
+
+[Line: UC Reg Svc Line2]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:2:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:2:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:2:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:2:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:2:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:2:UCFSvcLine
+    Explode : UC Reg Svc Part3 : @@UCSvcCount > 2
+
+[Part: UC Reg Svc Part3]
+    Lines  : UC Reg Svc Line3
+
+[Line: UC Reg Svc Line3]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:3:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:3:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:3:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:3:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:3:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:3:UCFSvcLine
+    Explode : UC Reg Svc Part4 : @@UCSvcCount > 3
+
+[Part: UC Reg Svc Part4]
+    Lines  : UC Reg Svc Line4
+
+[Line: UC Reg Svc Line4]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:4:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:4:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:4:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:4:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:4:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:4:UCFSvcLine
+    Explode : UC Reg Svc Part5 : @@UCSvcCount > 4
+
+[Part: UC Reg Svc Part5]
+    Lines  : UC Reg Svc Line5
+
+[Line: UC Reg Svc Line5]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:5:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:5:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:5:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:5:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:5:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:5:UCFSvcLine
+    Explode : UC Reg Svc Part6 : @@UCSvcCount > 5
+
+[Part: UC Reg Svc Part6]
+    Lines  : UC Reg Svc Line6
+
+[Line: UC Reg Svc Line6]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:6:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:6:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:6:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:6:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:6:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:6:UCFSvcLine
+    Explode : UC Reg Svc Part7 : @@UCSvcCount > 6
+
+[Part: UC Reg Svc Part7]
+    Lines  : UC Reg Svc Line7
+
+[Line: UC Reg Svc Line7]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:7:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:7:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:7:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:7:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:7:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:7:UCFSvcLine
+    Explode : UC Reg Svc Part8 : @@UCSvcCount > 7
+
+[Part: UC Reg Svc Part8]
+    Lines  : UC Reg Svc Line8
+
+[Line: UC Reg Svc Line8]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:8:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:8:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:8:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:8:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:8:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:8:UCFSvcLine
+    Explode : UC Reg Svc Part9 : @@UCSvcCount > 8
+
+[Part: UC Reg Svc Part9]
+    Lines  : UC Reg Svc Line9
+
+[Line: UC Reg Svc Line9]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:9:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:9:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:9:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:9:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:9:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:9:UCFSvcLine
+    Explode : UC Reg Svc Part10 : @@UCSvcCount > 9
+
+[Part: UC Reg Svc Part10]
+    Lines  : UC Reg Svc Line10
+
+[Line: UC Reg Svc Line10]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:10:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:10:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:10:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:10:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:10:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:10:UCFSvcLine
+    Explode : UC Reg Svc Part11 : @@UCSvcCount > 10
+
+[Part: UC Reg Svc Part11]
+    Lines  : UC Reg Svc Line11
+
+[Line: UC Reg Svc Line11]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:11:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:11:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:11:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:11:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:11:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:11:UCFSvcLine
+    Explode : UC Reg Svc Part12 : @@UCSvcCount > 11
+
+[Part: UC Reg Svc Part12]
+    Lines  : UC Reg Svc Line12
+
+[Line: UC Reg Svc Line12]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:12:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:12:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:12:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:12:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:12:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:12:UCFSvcLine
+    Explode : UC Reg Svc Part13 : @@UCSvcCount > 12
+
+[Part: UC Reg Svc Part13]
+    Lines  : UC Reg Svc Line13
+
+[Line: UC Reg Svc Line13]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:13:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:13:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:13:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:13:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:13:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:13:UCFSvcLine
+    Explode : UC Reg Svc Part14 : @@UCSvcCount > 13
+
+[Part: UC Reg Svc Part14]
+    Lines  : UC Reg Svc Line14
+
+[Line: UC Reg Svc Line14]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:14:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:14:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:14:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:14:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:14:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:14:UCFSvcLine
+    Explode : UC Reg Svc Part15 : @@UCSvcCount > 14
+
+[Part: UC Reg Svc Part15]
+    Lines  : UC Reg Svc Line15
+
+[Line: UC Reg Svc Line15]
+    Use     : UC Reg Svc Base
+    Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:15:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:15:UCFSvcLine
+    Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:15:UCFSvcLine
+    Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:15:UCFSvcLine
+    Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:15:UCFSvcLine
+    Local   : Field : UCSGSTRate : Set As : $$FilterValue:@@UCLineRate:LedgerEntries:15:UCFSvcLine
+
+;; -------------------------------------------------------------------------------------
+;;  Total line
+;; -------------------------------------------------------------------------------------
+
+[Line: UC Reg Total]
+    Fields : UCCDate, UCCVchNo, UCCSupInv, UCCSupDate, UCCGSTIN, UCCParty, UCCItem, UCCHSN, UCCQty, UCCUnit, UCCRate, UCCLedger
+    Fields : UCTTaxable, UCTNoGST, UCTGSTRate, UCTCGST, UCTSGST, UCTIGST, UCTRound, UCTInvValue
+    Border : Thin Top Bottom
+    Local  : Field : UCCParty : Set As : "Grand Total"
+    Local  : Field : UCCParty : Style  : Normal Bold
+
+[Field: UCTTaxable]
+    Use    : UCCTaxable
+    Set As : $$Total:UCVTaxable
+    Style  : Normal Bold
+
+[Field: UCTNoGST]
+    Use    : UCCNoGST
+    Set As : $$Total:UCVNoGST
+    Style  : Normal Bold
+
+[Field: UCTGSTRate]
+    Use    : UCCGSTRate
+    Set As : @@UCTGSTRate
+    Style  : Normal Bold
+
+[Field: UCTCGST]
+    Use    : UCCCGST
+    Set As : $$Total:UCVCGST
+    Style  : Normal Bold
+
+[Field: UCTSGST]
+    Use    : UCCSGST
+    Set As : $$Total:UCVSGST
+    Style  : Normal Bold
+
+[Field: UCTIGST]
+    Use    : UCCIGST
+    Set As : $$Total:UCVIGST
+    Style  : Normal Bold
+
+[Field: UCTRound]
+    Use    : UCCRound
+    Set As : $$Total:UCVRound
+    Style  : Normal Bold
+
+[Field: UCTInvValue]
+    Use    : UCCInvValue
+    Set As : $$Total:UCVInvValue
+    Style  : Normal Bold
+
+[Style: UC Italic]
+    Use    : Normal
+    Italic : Yes
+
+
+;; =====================================================================================
+;;  VOUCHER COLLECTION + FILTERS
+;; =====================================================================================
+
+[Collection: UC Reg Vouchers]
+    Type   : Voucher
+    Filter : UCFltPeriod, UCFltCancel, UCFltOptional, UCFltVchType, UCFltParty
+    Filter : UCFltLedger, UCFltHasValue, UCFltGSTIN, UCFltGSTTax
+
+[System: Formula]
+    ;; NOTE: every formula below is kept to ONE operation level - TDL evaluates
+    ;; strictly left to right and rejects function calls on bracketed expressions.
+
+    ;; ---- collection filters ------------------------------------------------------
+    UCFltPeriod     : ($Date >= ##UCFromDate) AND ($Date <= ##UCToDate)
+    UCFltCancel     : ##UCInclCancelled OR NOT $IsCancelled
+    UCFltOptional   : ##UCInclOptional OR NOT $IsOptional
+    UCFltVchType    : if @@UCVchTypeSel then @@UCVchTypeMatch else @@UCVchClassOK
+    UCFltParty      : @@UCPartyAll OR @@UCPartyMatch
+    UCFltLedger     : @@UCLedgerAll OR @@UCHasFltLedger
+    UCFltHasValue   : $IsCancelled OR @@UCHasRegLines
+    UCFltGSTIN      : @@UCB2BOK OR @@UCB2COK
+    UCFltGSTTax     : $IsCancelled OR @@UCWithGSTOK OR @@UCNoGSTOK
+
+    UCVchTypeSel    : $$UCValid:##UCVchType
+    UCVchTypeMatch  : $VoucherTypeName = ##UCVchType
+    UCPartySel      : $$UCValid:##UCParty
+    UCPartyAll      : NOT @@UCPartySel
+    UCPartyMatch    : $PartyLedgerName = ##UCParty
+    UCLedgerSel     : $$UCValid:##UCLedger
+    UCLedgerAll     : NOT @@UCLedgerSel
+    UCHasGSTIN      : NOT @@UCGSTINEmpty
+    UCGSTINEmpty    : $$IsEmpty:@@UCGSTIN
+    UCB2BOK         : ##UCInclB2B AND @@UCHasGSTIN
+    UCB2COK         : ##UCInclB2C AND @@UCGSTINEmpty
+    UCWithGSTOK     : ##UCInclWithGST AND @@UCHasGST
+    UCNoGSTOK       : ##UCInclNoGST AND @@UCNoGSTVch
+    UCNoGSTVch      : NOT @@UCHasGST
+
+    ;; ---- voucher class -------------------------------------------------------------
+    UCIsSalesReg    : NOT ##UCIsPurch
+    UCIsSalesType   : $$IsSales:$VoucherTypeName
+    UCIsPurcType    : $$IsPurchase:$VoucherTypeName
+    UCIsPrimaryType : ((@@UCIsSalesReg) AND (@@UCIsSalesType)) OR ((##UCIsPurch) AND (@@UCIsPurcType))
+    UCIsCNType      : $$IsCreditNote:$VoucherTypeName
+    UCIsDNType      : $$IsDebitNote:$VoucherTypeName
+    UCIsJrnlType    : $$IsJournal:$VoucherTypeName
+    UCIsPymtType    : $$IsPayment:$VoucherTypeName
+    UCIsRcptType    : $$IsReceipt:$VoucherTypeName
+    UCIsAcctType    : @@UCIsJrnlType OR @@UCIsPymtType OR @@UCIsRcptType
+    UCAcctOK        : ##UCInclAcctVch AND @@UCIsAcctType
+    UCExtraSel      : $$UCValid:##UCExtraVch
+    UCExtraMatch    : $VoucherTypeName = ##UCExtraVch
+    UCIsExtraVch    : @@UCExtraSel AND @@UCExtraMatch
+    UCVchClassOK    : @@UCIsPrimaryType OR @@UCIsCNType OR @@UCIsDNType OR @@UCAcctOK OR @@UCIsExtraVch
+
+    ;; ---- line classification (evaluated on a ledger / inventory entry) -------------
+    UCInvLed        : $$CollectionField:$LedgerName:1:AccountingAllocations
+    UCFRegLed       : $$UCIsRegLedger:$LedgerName
+    UCFRegInv       : $$UCIsRegLedger:@@UCInvLed
+    UCNoInvAlloc    : $$NumItems:InventoryAllocations = 0
+    UCFSvcLine      : @@UCFRegLed AND @@UCNoInvAlloc
+    UCNotSvcLine    : NOT @@UCFSvcLine
+    UCTxExempt      : $GSTOvrdnTaxability Contains "Exempt"
+    UCTxNil         : $GSTOvrdnTaxability Contains "Nil"
+    UCTxNon         : $GSTOvrdnTaxability Contains "Non"
+    UCLineNoGSTTax  : @@UCTxExempt OR @@UCTxNil OR @@UCTxNon
+    UCLedGSTApp     : $GSTApplicable:Ledger:$LedgerName
+    UCLedNA         : @@UCLedGSTApp Contains "Not Applicable"
+    UCSvcNoGST      : @@UCLineNoGSTTax OR @@UCLedNA
+    UCFRegLedNoGST  : @@UCFRegLed AND @@UCSvcNoGST
+    UCFRegInvNoGST  : @@UCFRegInv AND @@UCLineNoGSTTax
+    UCLedHead       : $$UCGSTHead:$LedgerName
+    UCFCGST         : @@UCLedHead = "C"
+    UCFSGST         : @@UCLedHead = "S"
+    UCFIGST         : @@UCLedHead = "I"
+    UCFRound        : $$UCIsRoundLed:$LedgerName
+    UCLedIsTax      : $$UCIsTaxLed:$LedgerName
+    UCLedIsRound    : $$UCIsRoundLed:$LedgerName
+    UCFParty        : $IsPartyLedger AND NOT @@UCFRegLed AND NOT @@UCLedIsTax
+    UCFNonReg       : NOT @@UCFRegLed AND NOT @@UCLedIsTax AND NOT @@UCLedIsRound
+    UCFLedMatch     : $LedgerName = ##UCLedger
+    UCFInvLedMatch  : @@UCInvLed = ##UCLedger
+    UCLedIsFirst    : $LedgerName = #UCVLedFirst
+    UCInvIsFirst    : @@UCInvLed = #UCVLedFirst
+    UCFOtherLed     : @@UCFRegLed AND NOT @@UCLedIsFirst
+    UCFOtherInv     : @@UCFRegInv AND NOT @@UCInvIsFirst
+
+    ;; ---- voucher level checks -------------------------------------------------------
+    UCLedRegCount   : $$FilterCount:LedgerEntries:UCFRegLed
+    UCInvRegCount   : @@UCInvRegCnt
+    UCInvRegCnt     : $$FilterCount:InventoryEntries:UCFRegInv
+    UCHasRegLines   : (@@UCLedRegCount > 0) OR (@@UCInvRegCount > 0)
+    UCFltLedCnt     : $$FilterCount:LedgerEntries:UCFLedMatch
+    UCFltInvCnt     : $$FilterCount:InventoryEntries:UCFInvLedMatch
+    UCHasFltLedger  : (@@UCFltLedCnt > 0) OR (@@UCFltInvCnt > 0)
+
+    ;; ---- voucher level amounts ----------------------------------------------------
+    ;; Debit and credit lines are totalled separately and made positive with $$Abs, so
+    ;; every register value is a plain subtraction of two positive amounts:
+    ;;     Sales side : Credit - Debit          Purchase side : Debit - Credit
+    ;; No "if" result is ever used inside arithmetic (TallyPrime does not evaluate that).
+    UCLnIsDr        : $$IsDr:$Amount
+    UCLnIsCr        : NOT (@@UCLnIsDr)
+    UCFRegLedDr   : (@@UCFRegLed) AND (@@UCLnIsDr)
+    UCFRegLedCr   : (@@UCFRegLed) AND (@@UCLnIsCr)
+    UCDrRLedAll    : $$FilterAmtTotal:LedgerEntries:UCFRegLedDr:$Amount
+    UCCrRLedAll    : $$FilterAmtTotal:LedgerEntries:UCFRegLedCr:$Amount
+    UCDrLedAll     : $$Abs:@@UCDrRLedAll
+    UCCrLedAll     : $$Abs:@@UCCrRLedAll
+    UCPLedAll      : (@@UCDrLedAll) - (@@UCCrLedAll)
+    UCSLedAll      : (@@UCCrLedAll) - (@@UCDrLedAll)
+    UCFRegLedNoGSTDr : (@@UCFRegLedNoGST) AND (@@UCLnIsDr)
+    UCFRegLedNoGSTCr : (@@UCFRegLedNoGST) AND (@@UCLnIsCr)
+    UCDrRLedNoGST  : $$FilterAmtTotal:LedgerEntries:UCFRegLedNoGSTDr:$Amount
+    UCCrRLedNoGST  : $$FilterAmtTotal:LedgerEntries:UCFRegLedNoGSTCr:$Amount
+    UCDrLedNoGST   : $$Abs:@@UCDrRLedNoGST
+    UCCrLedNoGST   : $$Abs:@@UCCrRLedNoGST
+    UCPLedNoGST    : (@@UCDrLedNoGST) - (@@UCCrLedNoGST)
+    UCSLedNoGST    : (@@UCCrLedNoGST) - (@@UCDrLedNoGST)
+    UCFRegInvDr   : (@@UCFRegInv) AND (@@UCLnIsDr)
+    UCFRegInvCr   : (@@UCFRegInv) AND (@@UCLnIsCr)
+    UCDrRInvAll    : $$FilterAmtTotal:InventoryEntries:UCFRegInvDr:$Amount
+    UCCrRInvAll    : $$FilterAmtTotal:InventoryEntries:UCFRegInvCr:$Amount
+    UCDrInvAll     : $$Abs:@@UCDrRInvAll
+    UCCrInvAll     : $$Abs:@@UCCrRInvAll
+    UCPInvAll      : (@@UCDrInvAll) - (@@UCCrInvAll)
+    UCSInvAll      : (@@UCCrInvAll) - (@@UCDrInvAll)
+    UCFRegInvNoGSTDr : (@@UCFRegInvNoGST) AND (@@UCLnIsDr)
+    UCFRegInvNoGSTCr : (@@UCFRegInvNoGST) AND (@@UCLnIsCr)
+    UCDrRInvNoGST  : $$FilterAmtTotal:InventoryEntries:UCFRegInvNoGSTDr:$Amount
+    UCCrRInvNoGST  : $$FilterAmtTotal:InventoryEntries:UCFRegInvNoGSTCr:$Amount
+    UCDrInvNoGST   : $$Abs:@@UCDrRInvNoGST
+    UCCrInvNoGST   : $$Abs:@@UCCrRInvNoGST
+    UCPInvNoGST    : (@@UCDrInvNoGST) - (@@UCCrInvNoGST)
+    UCSInvNoGST    : (@@UCCrInvNoGST) - (@@UCDrInvNoGST)
+    UCFCGSTDr     : (@@UCFCGST) AND (@@UCLnIsDr)
+    UCFCGSTCr     : (@@UCFCGST) AND (@@UCLnIsCr)
+    UCDrRCGST      : $$FilterAmtTotal:LedgerEntries:UCFCGSTDr:$Amount
+    UCCrRCGST      : $$FilterAmtTotal:LedgerEntries:UCFCGSTCr:$Amount
+    UCDrCGST       : $$Abs:@@UCDrRCGST
+    UCCrCGST       : $$Abs:@@UCCrRCGST
+    UCPCGST        : (@@UCDrCGST) - (@@UCCrCGST)
+    UCSCGST        : (@@UCCrCGST) - (@@UCDrCGST)
+    UCFSGSTDr     : (@@UCFSGST) AND (@@UCLnIsDr)
+    UCFSGSTCr     : (@@UCFSGST) AND (@@UCLnIsCr)
+    UCDrRSGST      : $$FilterAmtTotal:LedgerEntries:UCFSGSTDr:$Amount
+    UCCrRSGST      : $$FilterAmtTotal:LedgerEntries:UCFSGSTCr:$Amount
+    UCDrSGST       : $$Abs:@@UCDrRSGST
+    UCCrSGST       : $$Abs:@@UCCrRSGST
+    UCPSGST        : (@@UCDrSGST) - (@@UCCrSGST)
+    UCSSGST        : (@@UCCrSGST) - (@@UCDrSGST)
+    UCFIGSTDr     : (@@UCFIGST) AND (@@UCLnIsDr)
+    UCFIGSTCr     : (@@UCFIGST) AND (@@UCLnIsCr)
+    UCDrRIGST      : $$FilterAmtTotal:LedgerEntries:UCFIGSTDr:$Amount
+    UCCrRIGST      : $$FilterAmtTotal:LedgerEntries:UCFIGSTCr:$Amount
+    UCDrIGST       : $$Abs:@@UCDrRIGST
+    UCCrIGST       : $$Abs:@@UCCrRIGST
+    UCPIGST        : (@@UCDrIGST) - (@@UCCrIGST)
+    UCSIGST        : (@@UCCrIGST) - (@@UCDrIGST)
+    UCFRoundDr    : (@@UCFRound) AND (@@UCLnIsDr)
+    UCFRoundCr    : (@@UCFRound) AND (@@UCLnIsCr)
+    UCDrRRound     : $$FilterAmtTotal:LedgerEntries:UCFRoundDr:$Amount
+    UCCrRRound     : $$FilterAmtTotal:LedgerEntries:UCFRoundCr:$Amount
+    UCDrRound      : $$Abs:@@UCDrRRound
+    UCCrRound      : $$Abs:@@UCCrRRound
+    UCPRound       : (@@UCDrRound) - (@@UCCrRound)
+    UCSRound       : (@@UCCrRound) - (@@UCDrRound)
+    UCFPartyDr    : (@@UCFParty) AND (@@UCLnIsDr)
+    UCFPartyCr    : (@@UCFParty) AND (@@UCLnIsCr)
+    UCDrRPty       : $$FilterAmtTotal:LedgerEntries:UCFPartyDr:$Amount
+    UCCrRPty       : $$FilterAmtTotal:LedgerEntries:UCFPartyCr:$Amount
+    UCDrPty        : $$Abs:@@UCDrRPty
+    UCCrPty        : $$Abs:@@UCCrRPty
+    UCPPty         : (@@UCDrPty) - (@@UCCrPty)
+    UCSPty         : (@@UCCrPty) - (@@UCDrPty)
+
+    ;; GST present on the voucher
+    UCAbsTaxSum     : (@@UCDrCGST) + (@@UCCrCGST) + (@@UCDrSGST) + (@@UCCrSGST) + (@@UCDrIGST) + (@@UCCrIGST)
+    UCHasGST        : (@@UCAbsTaxSum) > 0
+    UCPGST          : (##UCIsPurch) AND (@@UCHasGST)
+    UCSGSTVch       : (@@UCIsSalesReg) AND (@@UCHasGST)
+    UCPIncome       : (@@UCPLedAll) + (@@UCPInvAll)
+    UCPNoGSTPart    : (@@UCPLedNoGST) + (@@UCPInvNoGST)
+    UCPTaxBoth      : (@@UCPIncome) - (@@UCPNoGSTPart)
+    UCPTaxAll       : (@@UCPCGST) + (@@UCPSGST) + (@@UCPIGST)
+    UCPComp         : (@@UCPIncome) + (@@UCPTaxAll) + (@@UCPRound)
+    UCPTaxBothN     : $$Number:@@UCPTaxBoth
+    UCPTaxAllN      : $$Number:@@UCPTaxAll
+    UCPTax100       : (@@UCPTaxAllN) * 100
+    UCPRateRaw      : (@@UCPTax100) / (@@UCPTaxBothN)
+    UCPRate         : if (@@UCPTaxBothN) = 0 then 0 else @@UCPRateRaw
+    UCSIncome       : (@@UCSLedAll) + (@@UCSInvAll)
+    UCSNoGSTPart    : (@@UCSLedNoGST) + (@@UCSInvNoGST)
+    UCSTaxBoth      : (@@UCSIncome) - (@@UCSNoGSTPart)
+    UCSTaxAll       : (@@UCSCGST) + (@@UCSSGST) + (@@UCSIGST)
+    UCSComp         : (@@UCSIncome) + (@@UCSTaxAll) + (@@UCSRound)
+    UCSTaxBothN     : $$Number:@@UCSTaxBoth
+    UCSTaxAllN      : $$Number:@@UCSTaxAll
+    UCSTax100       : (@@UCSTaxAllN) * 100
+    UCSRateRaw      : (@@UCSTax100) / (@@UCSTaxBothN)
+    UCSRate         : if (@@UCSTaxBothN) = 0 then 0 else @@UCSRateRaw
+    UCPtyAbsSum     : (@@UCDrPty) + (@@UCCrPty)
+    UCNoParty       : (@@UCPtyAbsSum) = 0
+    UCNoPartyP      : (##UCIsPurch) AND (@@UCNoParty)
+    UCNoPartyS      : (@@UCIsSalesReg) AND (@@UCNoParty)
+
+    ;; ---- displayed voucher values (one "if" choice at the top only) -----------------
+    UCVTaxable      : if @@UCPGST then @@UCPTaxBoth else if @@UCSGSTVch then @@UCSTaxBoth else 0
+    UCVNoGST        : if @@UCPGST then @@UCPNoGSTPart else if @@UCSGSTVch then @@UCSNoGSTPart else if ##UCIsPurch then @@UCPIncome else @@UCSIncome
+    UCVCGST         : if ##UCIsPurch then @@UCPCGST else @@UCSCGST
+    UCVSGST         : if ##UCIsPurch then @@UCPSGST else @@UCSSGST
+    UCVIGST         : if ##UCIsPurch then @@UCPIGST else @@UCSIGST
+    UCVRound        : if ##UCIsPurch then @@UCPRound else @@UCSRound
+    ;; invoice value = party ledger amount (party is on the opposite side of the register)
+    UCVInvValue     : if @@UCNoPartyP then @@UCPComp else if @@UCNoPartyS then @@UCSComp else if ##UCIsPurch then @@UCSPty else @@UCPPty
+    UCVGSTRate      : if ##UCIsPurch then @@UCPRate else @@UCSRate
+
+    ;; ---- grand total GST rate (used in the total line) -----------------------------
+    UCTTaxableAmt   : $$Total:UCVTaxable
+    UCTCGSTAmt      : $$Total:UCVCGST
+    UCTSGSTAmt      : $$Total:UCVSGST
+    UCTIGSTAmt      : $$Total:UCVIGST
+    UCTTaxAmt       : @@UCTCGSTAmt + @@UCTSGSTAmt + @@UCTIGSTAmt
+    UCTNTaxable     : $$Number:@@UCTTaxableAmt
+    UCTNTax         : $$Number:@@UCTTaxAmt
+    UCTNTax100      : @@UCTNTax * 100
+    UCTNRateRaw     : @@UCTNTax100 / @@UCTNTaxable
+    UCTGSTRate      : if @@UCTNTaxable = 0 then 0 else @@UCTNRateRaw
+
+    ;; ---- voucher text columns ------------------------------------------------------
+    UCVchGSTIN      : $PartyGSTIN
+    UCLedGSTIN      : $PartyGSTIN:Ledger:$PartyLedgerName
+    UCVchGSTINEmpty : $$IsEmpty:@@UCVchGSTIN
+    UCGSTIN         : if @@UCVchGSTINEmpty then @@UCLedGSTIN else @@UCVchGSTIN
+    UCPartyEmpty    : $$IsEmpty:$PartyLedgerName
+    UCAltParty      : $$FilterValue:$LedgerName:LedgerEntries:1:UCFNonReg
+    UCPartyName     : if @@UCPartyEmpty then @@UCAltParty else $PartyLedgerName
+    UCCancelTag     : if $IsCancelled then " (Cancelled)" else ""
+    UCOptionalTag   : if $IsOptional then " (Optional)" else ""
+    UCPartyText     : (@@UCPartyName) + (@@UCCancelTag)
+    UCVchNoText     : $VoucherNumber + (@@UCOptionalTag)
+    UCFromText      : $$String:##UCFromDate
+    UCToText        : $$String:##UCToDate
+    UCPeriodText    : "For the period " + @@UCFromText + " to " + @@UCToText
+    UCGSTBoth       : (##UCInclWithGST) AND (##UCInclNoGST)
+    UCGSTViewText   : if @@UCGSTBoth then "GST Status : Both (GST + Non GST)" else if ##UCInclWithGST then "GST Status : GST vouchers only" else if ##UCInclNoGST then "GST Status : Non GST vouchers only" else "GST Status : none selected (press F4)"
+    UCTitleText     : if @@UCIsSalesReg then "Sales Register" else "Purchase Register"
+    UCItemHead      : if @@UCIsSalesReg then "Sales Items / Service" else "Purchase Items / Service"
+    UCLedgerHead    : "Ledgers"
+
+    ;; ---- item / service helpers (evaluated on an inventory / ledger entry) ---------
+    UCVchLineHSN    : $GSTHSNName
+    UCVchLineNoHSN  : $$IsEmpty:@@UCVchLineHSN
+    UCItemMstHSN    : $$UCItemHSN:$StockItemName
+    UCLedMstHSN     : $$UCLedHSN:$LedgerName
+    UCItemLineHSN   : if @@UCVchLineNoHSN then @@UCItemMstHSN else @@UCVchLineHSN
+    UCLedLineHSN    : if @@UCVchLineNoHSN then @@UCLedMstHSN else @@UCVchLineHSN
+    UCNumQty        : $$Number:$BilledQty
+    UCItemUnit      : $BaseUnits:StockItem:$StockItemName
+    UCRateNum       : $$Number:$Rate
+    UCAbsAmt        : $$Abs:$Amount
+    UCAbsAmtNum     : $$Number:@@UCAbsAmt
+    UCEffRateRaw    : @@UCAbsAmtNum / @@UCNumQty
+    UCEffRate       : if @@UCNumQty = 0 then 0 else @@UCEffRateRaw
+    UCItemRate      : if @@UCRateNum > 0 then @@UCRateNum else @@UCEffRate
+    UCFRateIGST     : ($GSTRateDutyHead Contains "IGST") OR ($GSTRateDutyHead Contains "Integrated")
+    UCFRateCGST     : ($GSTRateDutyHead Contains "CGST") OR ($GSTRateDutyHead Contains "Central")
+    UCLineIGSTRaw   : $$FilterValue:$GSTRate:RateDetails:1:UCFRateIGST
+    UCLineCGSTRaw   : $$FilterValue:$GSTRate:RateDetails:1:UCFRateCGST
+    UCLineIGSTRate  : $$Number:@@UCLineIGSTRaw
+    UCLineCGSTRate  : $$Number:@@UCLineCGSTRaw
+    UCLineCGSTx2    : @@UCLineCGSTRate * 2
+    UCLineRate      : if @@UCLineIGSTRate > 0 then @@UCLineIGSTRate else @@UCLineCGSTx2
+    UCLnAbs         : $$Abs:$Amount
+    UCLnZero        : ($Amount) - ($Amount)
+    UCLnNegAbs      : (@@UCLnZero) - (@@UCLnAbs)
+    UCLnPositive    : ((##UCIsPurch) AND (@@UCLnIsDr)) OR ((@@UCIsSalesReg) AND (@@UCLnIsCr))
+    UCLineSignedAmt : if @@UCLnPositive then @@UCLnAbs else @@UCLnNegAbs
+    UCItemIsTaxable : #UCVHasGST AND NOT @@UCLineNoGSTTax
+    UCSvcIsTaxable  : #UCVHasGST AND NOT @@UCSvcNoGST
+    UCItemTaxVal    : if @@UCItemIsTaxable then @@UCLineSignedAmt else 0
+    UCItemNoGSTVal  : if @@UCItemIsTaxable then 0 else @@UCLineSignedAmt
+    UCSvcTaxVal     : if @@UCSvcIsTaxable then @@UCLineSignedAmt else 0
+    UCSvcNoGSTVal   : if @@UCSvcIsTaxable then 0 else @@UCLineSignedAmt
+    UCIndItem       : "  " + $StockItemName
+    UCIndLedger     : "  " + $LedgerName
+
+    ;; ---- condensed (one-row) item / ledger summary ---------------------------------
+    UCItemCount     : $$NumItems:AllInventoryEntries
+    UCSvcCount      : $$FilterCount:LedgerEntries:UCFSvcLine
+    UCHasItems      : @@UCItemCount > 0
+    UCHasSvc        : @@UCSvcCount > 0
+    UCOneItem       : @@UCItemCount = 1
+    UCShowItemPart  : ##UCShowDetails AND @@UCHasItems
+    UCShowSvcPart   : ##UCShowDetails AND @@UCHasSvc
+    UCFirstItem     : $$CollectionField:$StockItemName:1:AllInventoryEntries
+    UCFirstSvc      : $$FilterValue:$LedgerName:LedgerEntries:1:UCFSvcLine
+    UCItemMore      : @@UCItemCount - 1
+    UCSvcMore       : @@UCSvcCount - 1
+    UCItemMoreText  : $$String:@@UCItemMore
+    UCSvcMoreText   : $$String:@@UCSvcMore
+    UCItemSuffix    : if @@UCItemCount > 1 then " (+" + @@UCItemMoreText + " more)" else ""
+    UCSvcSuffix     : if @@UCSvcCount > 1 then " (+" + @@UCSvcMoreText + " more)" else ""
+    UCItemSummary   : @@UCFirstItem + (@@UCItemSuffix)
+    UCSvcSummary    : @@UCFirstSvc + (@@UCSvcSuffix)
+    UCCondItem      : if @@UCHasItems then @@UCItemSummary else @@UCSvcSummary
+    UCFirstItemHSN  : $$CollectionField:@@UCItemLineHSN:1:AllInventoryEntries
+    UCFirstSvcHSN   : $$FilterValue:@@UCLedLineHSN:LedgerEntries:1:UCFSvcLine
+    UCCondHSN       : if @@UCHasItems then @@UCFirstItemHSN else @@UCFirstSvcHSN
+    UCFirstQty      : $$CollectionField:@@UCNumQty:1:AllInventoryEntries
+    UCFirstUnit     : $$CollectionField:@@UCItemUnit:1:AllInventoryEntries
+    UCFirstRate     : $$CollectionField:@@UCItemRate:1:AllInventoryEntries
+    UCCondQty       : if @@UCOneItem then @@UCFirstQty else 0
+    UCCondUnit      : if @@UCOneItem then @@UCFirstUnit else ""
+    UCCondRate      : if @@UCOneItem then @@UCFirstRate else 0
+    UCFirstInvLed   : $$FilterValue:@@UCInvLed:InventoryEntries:1:UCFRegInv
+    UCFirstLedLed   : $$FilterValue:$LedgerName:LedgerEntries:1:UCFRegLed
+    UCLedFirst      : if @@UCInvRegCount > 0 then @@UCFirstInvLed else @@UCFirstLedLed
+    UCOtherLedCnt   : $$FilterCount:LedgerEntries:UCFOtherLed
+    UCOtherInvCntA  : $$FilterCount:InventoryEntries:UCFOtherInv
+    UCOtherInvCnt   : if $IsInvoice then @@UCOtherInvCntA else 0
+    UCOtherCount    : @@UCOtherLedCnt + (@@UCOtherInvCnt)
+    UCOtherTag      : if @@UCOtherCount > 0 then " & others" else ""
+    UCCondLedger    : #UCVLedFirst + (@@UCOtherTag)
+
+
+    ;; ---- single-line lists for the voucher row (items, services, HSN, ledgers) ------
+    ;;      up to 8 items + 8 service lines; "..." is added when there are more
+    UCIt1           : $$CollectionField:$StockItemName:1:AllInventoryEntries
+    UCSv1           : $$FilterValue:$LedgerName:LedgerEntries:1:UCFSvcLine
+    UCHi1           : $$CollectionField:@@UCItemLineHSN:1:AllInventoryEntries
+    UCHs1           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:1:UCFSvcLine
+    UCLi1           : $$FilterValue:@@UCInvLed:InventoryEntries:1:UCFRegInv
+    UCLl1           : $$FilterValue:$LedgerName:LedgerEntries:1:UCFRegLed
+    UCIt2           : $$CollectionField:$StockItemName:2:AllInventoryEntries
+    UCSv2           : $$FilterValue:$LedgerName:LedgerEntries:2:UCFSvcLine
+    UCHi2           : $$CollectionField:@@UCItemLineHSN:2:AllInventoryEntries
+    UCHs2           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:2:UCFSvcLine
+    UCLi2           : $$FilterValue:@@UCInvLed:InventoryEntries:2:UCFRegInv
+    UCLl2           : $$FilterValue:$LedgerName:LedgerEntries:2:UCFRegLed
+    UCIt3           : $$CollectionField:$StockItemName:3:AllInventoryEntries
+    UCSv3           : $$FilterValue:$LedgerName:LedgerEntries:3:UCFSvcLine
+    UCHi3           : $$CollectionField:@@UCItemLineHSN:3:AllInventoryEntries
+    UCHs3           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:3:UCFSvcLine
+    UCLi3           : $$FilterValue:@@UCInvLed:InventoryEntries:3:UCFRegInv
+    UCLl3           : $$FilterValue:$LedgerName:LedgerEntries:3:UCFRegLed
+    UCIt4           : $$CollectionField:$StockItemName:4:AllInventoryEntries
+    UCSv4           : $$FilterValue:$LedgerName:LedgerEntries:4:UCFSvcLine
+    UCHi4           : $$CollectionField:@@UCItemLineHSN:4:AllInventoryEntries
+    UCHs4           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:4:UCFSvcLine
+    UCLi4           : $$FilterValue:@@UCInvLed:InventoryEntries:4:UCFRegInv
+    UCLl4           : $$FilterValue:$LedgerName:LedgerEntries:4:UCFRegLed
+    UCIt5           : $$CollectionField:$StockItemName:5:AllInventoryEntries
+    UCSv5           : $$FilterValue:$LedgerName:LedgerEntries:5:UCFSvcLine
+    UCHi5           : $$CollectionField:@@UCItemLineHSN:5:AllInventoryEntries
+    UCHs5           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:5:UCFSvcLine
+    UCLi5           : $$FilterValue:@@UCInvLed:InventoryEntries:5:UCFRegInv
+    UCLl5           : $$FilterValue:$LedgerName:LedgerEntries:5:UCFRegLed
+    UCIt6           : $$CollectionField:$StockItemName:6:AllInventoryEntries
+    UCSv6           : $$FilterValue:$LedgerName:LedgerEntries:6:UCFSvcLine
+    UCHi6           : $$CollectionField:@@UCItemLineHSN:6:AllInventoryEntries
+    UCHs6           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:6:UCFSvcLine
+    UCLi6           : $$FilterValue:@@UCInvLed:InventoryEntries:6:UCFRegInv
+    UCLl6           : $$FilterValue:$LedgerName:LedgerEntries:6:UCFRegLed
+    UCIt7           : $$CollectionField:$StockItemName:7:AllInventoryEntries
+    UCSv7           : $$FilterValue:$LedgerName:LedgerEntries:7:UCFSvcLine
+    UCHi7           : $$CollectionField:@@UCItemLineHSN:7:AllInventoryEntries
+    UCHs7           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:7:UCFSvcLine
+    UCLi7           : $$FilterValue:@@UCInvLed:InventoryEntries:7:UCFRegInv
+    UCLl7           : $$FilterValue:$LedgerName:LedgerEntries:7:UCFRegLed
+    UCIt8           : $$CollectionField:$StockItemName:8:AllInventoryEntries
+    UCSv8           : $$FilterValue:$LedgerName:LedgerEntries:8:UCFSvcLine
+    UCHi8           : $$CollectionField:@@UCItemLineHSN:8:AllInventoryEntries
+    UCHs8           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:8:UCFSvcLine
+    UCLi8           : $$FilterValue:@@UCInvLed:InventoryEntries:8:UCFRegInv
+    UCLl8           : $$FilterValue:$LedgerName:LedgerEntries:8:UCFRegLed
+    UCJItm1           : @@UCIt1
+    UCJItm2           : $$UCJoin:@@UCJItm1:@@UCIt2
+    UCJItm3           : $$UCJoin:@@UCJItm2:@@UCIt3
+    UCJItm4           : $$UCJoin:@@UCJItm3:@@UCIt4
+    UCJItm5           : $$UCJoin:@@UCJItm4:@@UCIt5
+    UCJItm6           : $$UCJoin:@@UCJItm5:@@UCIt6
+    UCJItm7           : $$UCJoin:@@UCJItm6:@@UCIt7
+    UCJItm8           : $$UCJoin:@@UCJItm7:@@UCIt8
+    UCJItm9           : $$UCJoin:@@UCJItm8:@@UCSv1
+    UCJItm10          : $$UCJoin:@@UCJItm9:@@UCSv2
+    UCJItm11          : $$UCJoin:@@UCJItm10:@@UCSv3
+    UCJItm12          : $$UCJoin:@@UCJItm11:@@UCSv4
+    UCJItm13          : $$UCJoin:@@UCJItm12:@@UCSv5
+    UCJItm14          : $$UCJoin:@@UCJItm13:@@UCSv6
+    UCJItm15          : $$UCJoin:@@UCJItm14:@@UCSv7
+    UCJItm16          : $$UCJoin:@@UCJItm15:@@UCSv8
+    UCJHsn1           : @@UCHi1
+    UCJHsn2           : $$UCJoinU:@@UCJHsn1:@@UCHi2
+    UCJHsn3           : $$UCJoinU:@@UCJHsn2:@@UCHi3
+    UCJHsn4           : $$UCJoinU:@@UCJHsn3:@@UCHi4
+    UCJHsn5           : $$UCJoinU:@@UCJHsn4:@@UCHi5
+    UCJHsn6           : $$UCJoinU:@@UCJHsn5:@@UCHi6
+    UCJHsn7           : $$UCJoinU:@@UCJHsn6:@@UCHi7
+    UCJHsn8           : $$UCJoinU:@@UCJHsn7:@@UCHi8
+    UCJHsn9           : $$UCJoinU:@@UCJHsn8:@@UCHs1
+    UCJHsn10          : $$UCJoinU:@@UCJHsn9:@@UCHs2
+    UCJHsn11          : $$UCJoinU:@@UCJHsn10:@@UCHs3
+    UCJHsn12          : $$UCJoinU:@@UCJHsn11:@@UCHs4
+    UCJHsn13          : $$UCJoinU:@@UCJHsn12:@@UCHs5
+    UCJHsn14          : $$UCJoinU:@@UCJHsn13:@@UCHs6
+    UCJHsn15          : $$UCJoinU:@@UCJHsn14:@@UCHs7
+    UCJHsn16          : $$UCJoinU:@@UCJHsn15:@@UCHs8
+    UCJLed1           : @@UCLi1
+    UCJLed2           : $$UCJoinU:@@UCJLed1:@@UCLi2
+    UCJLed3           : $$UCJoinU:@@UCJLed2:@@UCLi3
+    UCJLed4           : $$UCJoinU:@@UCJLed3:@@UCLi4
+    UCJLed5           : $$UCJoinU:@@UCJLed4:@@UCLi5
+    UCJLed6           : $$UCJoinU:@@UCJLed5:@@UCLi6
+    UCJLed7           : $$UCJoinU:@@UCJLed6:@@UCLi7
+    UCJLed8           : $$UCJoinU:@@UCJLed7:@@UCLi8
+    UCJLed9           : $$UCJoinU:@@UCJLed8:@@UCLl1
+    UCJLed10          : $$UCJoinU:@@UCJLed9:@@UCLl2
+    UCJLed11          : $$UCJoinU:@@UCJLed10:@@UCLl3
+    UCJLed12          : $$UCJoinU:@@UCJLed11:@@UCLl4
+    UCJLed13          : $$UCJoinU:@@UCJLed12:@@UCLl5
+    UCJLed14          : $$UCJoinU:@@UCJLed13:@@UCLl6
+    UCJLed15          : $$UCJoinU:@@UCJLed14:@@UCLl7
+    UCJLed16          : $$UCJoinU:@@UCJLed15:@@UCLl8
+    UCManyItems     : @@UCItemCount > 8
+    UCManySvc       : @@UCSvcCount > 8
+    UCManyLines     : @@UCManyItems OR @@UCManySvc
+    UCMoreDots      : if @@UCManyLines then " ..." else ""
+    UCItemList      : @@UCJItm16 + (@@UCMoreDots)
+    UCHSNList       : @@UCJHsn16
+    UCLedgerList    : @@UCJLed16 + (@@UCMoreDots)
+
+    ;; ---- detailed / condensed switches for voucher-row item columns ----------------
+    UCVItemText     : @@UCItemList
+    UCVHSNText      : @@UCHSNList
+    UCVQtyVal       : (@@UCCondQty)
+    UCVUnitText     : (@@UCCondUnit)
+    UCVRateVal      : (@@UCCondRate)
+
+    ;; ---- configuration screen labels ----------------------------------------------
+    UCCfgHead       : if @@UCIsSalesReg then "Register Groups / Ledgers  (Income side)" else "Register Groups / Ledgers  (Expense side)"
+    UCGrp1Label     : if @@UCIsSalesReg then "Sales group" else "Purchase group"
+    UCGrp2Label     : if @@UCIsSalesReg then "Direct Income group" else "Direct Expense group"
+    UCGrp3Label     : if @@UCIsSalesReg then "Indirect Income group" else "Indirect Expense group"
+
+
+;; =====================================================================================
+;;  FUNCTIONS
+;; =====================================================================================
+
+;; ---- HSN / SAC from masters (latest entry of HSN details; falls back to parent group)
+[Function: UCItemHSN]
+    Parameter : pItem : String
+    Returns   : String
+    Object    : Stock Item : ##pItem
+    Variable  : vN    : Number
+    Variable  : vHSN  : String
+
+    01 : IF : $$IsEmpty:##pItem
+    02 :     RETURN : ""
+    03 : END IF
+    04 : SET : vN : $$NumItems:HSNDetails
+    05 : IF : ##vN > 0
+    06 :     SET : vHSN : $$CollectionField:$HSNCode:##vN:HSNDetails
+    07 : END IF
+    08 : IF : $$IsEmpty:##vHSN
+    09 :     SET : vN : $$NumItems:GSTDetails
+    10 :     IF : ##vN > 0
+    11 :         SET : vHSN : $$CollectionField:$HSNCode:##vN:GSTDetails
+    12 :     END IF
+    13 : END IF
+    14 : IF : $$IsEmpty:##vHSN
+    15 :     SET : vHSN : $$UCStkGrpHSN:$Parent
+    16 : END IF
+    17 : RETURN : ##vHSN
+
+[Function: UCStkGrpHSN]
+    Parameter : pGrp  : String
+    Returns   : String
+    Object    : Stock Group : ##pGrp
+    Variable  : vN    : Number
+    Variable  : vHSN  : String
+
+    01 : IF : $$IsEmpty:##pGrp
+    02 :     RETURN : ""
+    03 : END IF
+    04 : SET : vN : $$NumItems:HSNDetails
+    05 : IF : ##vN > 0
+    06 :     SET : vHSN : $$CollectionField:$HSNCode:##vN:HSNDetails
+    07 : END IF
+    08 : IF : $$IsEmpty:##vHSN
+    09 :     SET : vN : $$NumItems:GSTDetails
+    10 :     IF : ##vN > 0
+    11 :         SET : vHSN : $$CollectionField:$HSNCode:##vN:GSTDetails
+    12 :     END IF
+    13 : END IF
+    14 : RETURN : ##vHSN
+
+[Function: UCLedHSN]
+    Parameter : pLed  : String
+    Returns   : String
+    Object    : Ledger : ##pLed
+    Variable  : vN    : Number
+    Variable  : vHSN  : String
+
+    01 : IF : $$IsEmpty:##pLed
+    02 :     RETURN : ""
+    03 : END IF
+    04 : SET : vN : $$NumItems:HSNDetails
+    05 : IF : ##vN > 0
+    06 :     SET : vHSN : $$CollectionField:$HSNCode:##vN:HSNDetails
+    07 : END IF
+    08 : IF : $$IsEmpty:##vHSN
+    09 :     SET : vN : $$NumItems:GSTDetails
+    10 :     IF : ##vN > 0
+    11 :         SET : vHSN : $$CollectionField:$HSNCode:##vN:GSTDetails
+    12 :     END IF
+    13 : END IF
+    14 : IF : $$IsEmpty:##vHSN
+    15 :     SET : vHSN : $$UCGrpHSN:$Parent
+    16 : END IF
+    17 : RETURN : ##vHSN
+
+[Function: UCGrpHSN]
+    Parameter : pGrp  : String
+    Returns   : String
+    Object    : Group : ##pGrp
+    Variable  : vN    : Number
+    Variable  : vHSN  : String
+
+    01 : IF : $$IsEmpty:##pGrp
+    02 :     RETURN : ""
+    03 : END IF
+    04 : SET : vN : $$NumItems:HSNDetails
+    05 : IF : ##vN > 0
+    06 :     SET : vHSN : $$CollectionField:$HSNCode:##vN:HSNDetails
+    07 : END IF
+    08 : IF : $$IsEmpty:##vHSN
+    09 :     SET : vN : $$NumItems:GSTDetails
+    10 :     IF : ##vN > 0
+    11 :         SET : vHSN : $$CollectionField:$HSNCode:##vN:GSTDetails
+    12 :     END IF
+    13 : END IF
+    14 : RETURN : ##vHSN
+
+;; Join two text values with ", " (blank values skipped)
+[Function: UCJoin]
+    Parameter : pList : String
+    Parameter : pItem : String
+    Returns   : String
+
+    01 : IF : $$IsEmpty:##pItem
+    02 :     RETURN : ##pList
+    03 : END IF
+    04 : IF : $$IsEmpty:##pList
+    05 :     RETURN : ##pItem
+    06 : END IF
+    07 : RETURN : ##pList + ", " + ##pItem
+
+;; Same as UCJoin but skips a value already present in the list
+[Function: UCJoinU]
+    Parameter : pList : String
+    Parameter : pItem : String
+    Returns   : String
+
+    01 : IF : $$IsEmpty:##pItem
+    02 :     RETURN : ##pList
+    03 : END IF
+    04 : IF : $$IsEmpty:##pList
+    05 :     RETURN : ##pItem
+    06 : END IF
+    07 : IF : ##pList Contains ##pItem
+    08 :     RETURN : ##pList
+    09 : END IF
+    10 : RETURN : ##pList + ", " + ##pItem
+
+;; Yes when a selection variable holds a real value (not blank / End of List)
+[Function: UCValid]
+    Parameter : pVal : String
+    Returns   : Logical
+
+    01 : IF : $$IsEmpty:##pVal
+    02 :     RETURN : No
+    03 : END IF
+    04 : IF : ##pVal = $$SysName:EndOfList
+    05 :     RETURN : No
+    06 : END IF
+    07 : IF : ##pVal = $$SysName:NotApplicable
+    08 :     RETURN : No
+    09 : END IF
+    10 : RETURN : Yes
+
+;; Yes when the ledger is a GST duty ledger (CGST / SGST / IGST / Cess)
+[Function: UCIsTaxLed]
+    Parameter : pLed  : String
+    Returns   : Logical
+    Variable  : vType : String
+
+    01 : IF : $$IsEmpty:##pLed
+    02 :     RETURN : No
+    03 : END IF
+    04 : SET : vType : $TaxType:Ledger:##pLed
+    05 : IF : ##vType = "GST"
+    06 :     RETURN : Yes
+    07 : END IF
+    ;; fallback: ledger under Duties & Taxes whose name mentions GST (type not set as GST)
+    08 : IF : ##pLed Contains "GST"
+    09 :     IF : $$IsLedOfGrp:##pLed:"Duties & Taxes"
+    10 :         RETURN : Yes
+    11 :     END IF
+    12 : END IF
+    13 : RETURN : No
+
+;; Returns "C" (CGST), "S" (SGST/UTGST), "I" (IGST), "X" (other GST e.g. Cess), "" (not GST)
+[Function: UCGSTHead]
+    Parameter : pLed  : String
+    Returns   : String
+    Variable  : vHead : String
+
+    01 : IF : NOT $$UCIsTaxLed:##pLed
+    02 :     RETURN : ""
+    03 : END IF
+    04 : SET : vHead : $GSTDutyHead:Ledger:##pLed
+    05 : IF : (##vHead = "CGST") OR (##vHead Contains "Central")
+    06 :     RETURN : "C"
+    07 : END IF
+    08 : IF : (##vHead Contains "SGST") OR (##vHead Contains "UTGST") OR (##vHead Contains "State Tax") OR (##vHead Contains "UT Tax")
+    09 :     RETURN : "S"
+    10 : END IF
+    11 : IF : (##vHead = "IGST") OR (##vHead Contains "Integrated")
+    12 :     RETURN : "I"
+    13 : END IF
+    14 : IF : NOT $$IsEmpty:##vHead
+    15 :     RETURN : "X"
+    16 : END IF
+    ;; duty head not set - fall back to the ledger name
+    17 : IF : ##pLed Contains "Cess"
+    18 :     RETURN : "X"
+    19 : END IF
+    20 : IF : (##pLed Contains "IGST") OR (##pLed Contains "Integrated")
+    21 :     RETURN : "I"
+    22 : END IF
+    23 : IF : (##pLed Contains "CGST") OR (##pLed Contains "Central")
+    24 :     RETURN : "C"
+    25 : END IF
+    26 : IF : (##pLed Contains "SGST") OR (##pLed Contains "UTGST") OR (##pLed Contains "State")
+    27 :     RETURN : "S"
+    28 : END IF
+    29 : RETURN : "X"
+
+;; Yes when the ledger is a round-off ledger
+[Function: UCIsRoundLed]
+    Parameter : pLed : String
+    Returns   : Logical
+    Variable  : vLim : Number
+
+    01 : IF : $$IsEmpty:##pLed
+    02 :     RETURN : No
+    03 : END IF
+    04 : IF : $$UCValid:##UCRoundLed
+    05 :     IF : ##pLed = ##UCRoundLed
+    06 :         RETURN : Yes
+    07 :     END IF
+    08 : END IF
+    09 : SET : vLim : $RoundingLimit:Ledger:##pLed
+    10 : IF : ##vLim > 0
+    11 :     RETURN : Yes
+    12 : END IF
+    13 : IF : (##pLed Contains "Round Off") OR (##pLed Contains "Round-Off") OR (##pLed Contains "RoundOff") OR (##pLed Contains "Rounding") OR (##pLed Contains "Rounded Off")
+    14 :     RETURN : Yes
+    15 : END IF
+    16 : RETURN : No
+
+;; Yes when the ledger belongs to the register (configured groups / ledgers)
+;; Priority: excluded ledger > GST ledger > round-off ledger > custom ledger > groups
+[Function: UCIsRegLedger]
+    Parameter : pLed : String
+    Returns   : Logical
+
+    01 : IF : $$IsEmpty:##pLed
+    02 :     RETURN : No
+    03 : END IF
+    04 : IF : $$UCValid:##UCExclLed1
+    05 :     IF : ##pLed = ##UCExclLed1
+    06 :         RETURN : No
+    07 :     END IF
+    08 : END IF
+    09 : IF : $$UCIsTaxLed:##pLed
+    10 :     RETURN : No
+    11 : END IF
+    12 : IF : $$UCIsRoundLed:##pLed
+    13 :     RETURN : No
+    14 : END IF
+    15 : IF : $$UCValid:##UCLedX1
+    16 :     IF : ##pLed = ##UCLedX1
+    17 :         RETURN : Yes
+    18 :     END IF
+    19 : END IF
+    20 : IF : $$UCValid:##UCLedX2
+    21 :     IF : ##pLed = ##UCLedX2
+    22 :         RETURN : Yes
+    23 :     END IF
+    24 : END IF
+    25 : IF : $$UCValid:##UCGrp1
+    26 :     IF : $$IsLedOfGrp:##pLed:##UCGrp1
+    27 :         RETURN : Yes
+    28 :     END IF
+    29 : END IF
+    30 : IF : $$UCValid:##UCGrp2
+    31 :     IF : $$IsLedOfGrp:##pLed:##UCGrp2
+    32 :         RETURN : Yes
+    33 :     END IF
+    34 : END IF
+    35 : IF : $$UCValid:##UCGrp3
+    36 :     IF : $$IsLedOfGrp:##pLed:##UCGrp3
+    37 :         RETURN : Yes
+    38 :     END IF
+    39 : END IF
+    40 : IF : $$UCValid:##UCGrpX1
+    41 :     IF : $$IsLedOfGrp:##pLed:##UCGrpX1
+    42 :         RETURN : Yes
+    43 :     END IF
+    44 : END IF
+    45 : IF : $$UCValid:##UCGrpX2
+    46 :     IF : $$IsLedOfGrp:##pLed:##UCGrpX2
+    47 :         RETURN : Yes
+    48 :     END IF
+    49 : END IF
+    50 : RETURN : No
+
+
+;; =====================================================================================
+;;  PERIOD SCREEN  (F2)
+;; =====================================================================================
+
+[Report: UC Register Period]
+    Form  : UC Register Period
+    Title : "Change Period"
+
+[Form: UC Register Period]
+    Parts : UC Period Part
+    Width : 25% Screen
+
+[Part: UC Period Part]
+    Lines : UCP From Line, UCP To Line
+
+[Field: UCP Prompt]
+    Type  : String
+    Width : 12
+    Style : Normal
+
+[Line: UCP From Line]
+    Fields : UCP Prompt, UCF From
+    Local  : Field : UCP Prompt : Set As : "From Date"
+
+[Line: UCP To Line]
+    Fields : UCP Prompt, UCF To
+    Local  : Field : UCP Prompt : Set As : "To Date"
+
+
+;; =====================================================================================
+;;  GST FILTER SCREEN  (F4)   Yes/Yes = Both, Yes/No = GST only, No/Yes = Non GST only
+;; =====================================================================================
+
+[Report: UC Register GST Filter]
+    Form  : UC Register GST Filter
+    Title : "GST Filter"
+
+[Form: UC Register GST Filter]
+    Parts : UC GSTF Part
+    Width : 35% Screen
+
+[Part: UC GSTF Part]
+    Lines : UCG WithGST Line, UCG NoGST Line
+
+[Field: UCG Prompt]
+    Type  : String
+    Width : 24
+    Style : Normal
+
+[Line: UCG WithGST Line]
+    Fields : UCG Prompt, UCF WithGST
+    Local  : Field : UCG Prompt : Set As : "Show GST vouchers"
+
+[Line: UCG NoGST Line]
+    Fields : UCG Prompt, UCF NoGST
+    Local  : Field : UCG Prompt : Set As : "Show Non GST vouchers"
+
+
+;; =====================================================================================
+;;  FILTERS & CONFIGURATION SCREEN  (F12)
+;; =====================================================================================
+
+[Report: UC Register Filters]
+    Form  : UC Register Filters
+    Title : "Register Filters & Configuration"
+
+[Form: UC Register Filters]
+    Parts : UC Filter Part
+    Width : 70% Screen
+
+[Part: UC Filter Part]
+    Lines : UCF Hd Period, UCF From Line, UCF To Line
+    Lines : UCF Hd Select, UCF Party Line, UCF Ledger Line, UCF VchType Line, UCF AcctVch Line, UCF ExtraVch Line
+    Lines : UCF Hd GST, UCF B2B Line, UCF B2C Line, UCF WithGST Line, UCF NoGST Line
+    Lines : UCF Hd Status, UCF Cancel Line, UCF Optional Line, UCF Details Line
+    Lines : UCF Hd Config, UCF Grp1 Line, UCF Grp2 Line, UCF Grp3 Line, UCF GrpX1 Line, UCF GrpX2 Line
+    Lines : UCF LedX1 Line, UCF LedX2 Line, UCF Excl Line, UCF Round Line
+
+;; ---- common pieces ------------------------------------------------------------------
+[Field: UCF Prompt]
+    Type  : String
+    Width : 42
+    Style : Normal
+
+[Field: UCF Head]
+    Type       : String
+    Full Width : Yes
+    Style      : Normal Bold
+
+[Field: UCF Logical]
+    Type  : Logical
+    Width : 5
+    Style : Normal Bold
+
+[Field: UCF Name]
+    Type       : String
+    Width      : 40
+    Style      : Normal Bold
+    Show Table : Always
+
+[Line: UCF Hd Base]
+    Fields      : UCF Head
+    Space Top   : 0.5
+    Border      : Thin Bottom
+
+[Line: UCF Hd Period]
+    Use   : UCF Hd Base
+    Local : Field : UCF Head : Set As : "Period"
+
+[Line: UCF Hd Select]
+    Use   : UCF Hd Base
+    Local : Field : UCF Head : Set As : "Selection  (choose End of List for All)"
+
+[Line: UCF Hd GST]
+    Use   : UCF Hd Base
+    Local : Field : UCF Head : Set As : "GST Status"
+
+[Line: UCF Hd Status]
+    Use   : UCF Hd Base
+    Local : Field : UCF Head : Set As : "Voucher Status & View"
+
+[Line: UCF Hd Config]
+    Use   : UCF Hd Base
+    Local : Field : UCF Head : Set As : @@UCCfgHead
+
+;; ---- collections for tables ---------------------------------------------------------
+[Collection: UC Groups]
+    Type   : Group
+    Title  : "List of Groups"
+    Format : $Name, 40
+
+[Collection: UC Ledgers]
+    Type   : Ledger
+    Title  : "List of Ledgers"
+    Format : $Name, 40
+
+[Collection: UC VchTypes]
+    Type   : Voucher Type
+    Title  : "List of Voucher Types"
+    Format : $Name, 40
+
+;; ---- period -------------------------------------------------------------------------
+[Line: UCF From Line]
+    Fields : UCF Prompt, UCF From
+    Local  : Field : UCF Prompt : Set As : "From Date"
+
+[Field: UCF From]
+    Type     : Date
+    Width    : 12
+    Style    : Normal Bold
+    Set As   : ##UCFromDate
+    Modifies : UCFromDate
+
+[Line: UCF To Line]
+    Fields : UCF Prompt, UCF To
+    Local  : Field : UCF Prompt : Set As : "To Date"
+
+[Field: UCF To]
+    Type     : Date
+    Width    : 12
+    Style    : Normal Bold
+    Set As   : ##UCToDate
+    Modifies : UCToDate
+
+;; ---- selection ----------------------------------------------------------------------
+[Line: UCF Party Line]
+    Fields : UCF Prompt, UCF Party
+    Local  : Field : UCF Prompt : Set As : "Party"
+
+[Field: UCF Party]
+    Use      : UCF Name
+    Table    : UC Ledgers, End of List
+    Set As   : ##UCParty
+    Modifies : UCParty
+
+[Line: UCF Ledger Line]
+    Fields : UCF Prompt, UCF Ledger
+    Local  : Field : UCF Prompt : Set As : "Ledger (voucher must contain this ledger)"
+
+[Field: UCF Ledger]
+    Use      : UCF Name
+    Table    : UC Ledgers, End of List
+    Set As   : ##UCLedger
+    Modifies : UCLedger
+
+[Line: UCF VchType Line]
+    Fields : UCF Prompt, UCF VchType
+    Local  : Field : UCF Prompt : Set As : "Voucher Type (only this type)"
+
+[Field: UCF VchType]
+    Use      : UCF Name
+    Table    : UC VchTypes, End of List
+    Set As   : ##UCVchType
+    Modifies : UCVchType
+
+[Line: UCF AcctVch Line]
+    Fields : UCF Prompt, UCF AcctVch
+    Local  : Field : UCF Prompt : Set As : "Include Journal / Payment / Receipt vouchers"
+
+[Field: UCF AcctVch]
+    Use      : UCF Logical
+    Set As   : ##UCInclAcctVch
+    Modifies : UCInclAcctVch
+
+[Line: UCF ExtraVch Line]
+    Fields : UCF Prompt, UCF ExtraVch
+    Local  : Field : UCF Prompt : Set As : "Also include Voucher Type"
+
+[Field: UCF ExtraVch]
+    Use      : UCF Name
+    Table    : UC VchTypes, End of List
+    Set As   : ##UCExtraVch
+    Modifies : UCExtraVch
+
+;; ---- GST status ---------------------------------------------------------------------
+[Line: UCF B2B Line]
+    Fields : UCF Prompt, UCF B2B
+    Local  : Field : UCF Prompt : Set As : "Include Registered parties (GSTIN available)"
+
+[Field: UCF B2B]
+    Use      : UCF Logical
+    Set As   : ##UCInclB2B
+    Modifies : UCInclB2B
+
+[Line: UCF B2C Line]
+    Fields : UCF Prompt, UCF B2C
+    Local  : Field : UCF Prompt : Set As : "Include Unregistered parties (no GSTIN)"
+
+[Field: UCF B2C]
+    Use      : UCF Logical
+    Set As   : ##UCInclB2C
+    Modifies : UCInclB2C
+
+[Line: UCF WithGST Line]
+    Fields : UCF Prompt, UCF WithGST
+    Local  : Field : UCF Prompt : Set As : "Include vouchers with GST charged"
+
+[Field: UCF WithGST]
+    Use      : UCF Logical
+    Set As   : ##UCInclWithGST
+    Modifies : UCInclWithGST
+
+[Line: UCF NoGST Line]
+    Fields : UCF Prompt, UCF NoGST
+    Local  : Field : UCF Prompt : Set As : "Include vouchers without GST"
+
+[Field: UCF NoGST]
+    Use      : UCF Logical
+    Set As   : ##UCInclNoGST
+    Modifies : UCInclNoGST
+
+;; ---- status / view ------------------------------------------------------------------
+[Line: UCF Cancel Line]
+    Fields : UCF Prompt, UCF Cancel
+    Local  : Field : UCF Prompt : Set As : "Include Cancelled vouchers"
+
+[Field: UCF Cancel]
+    Use      : UCF Logical
+    Set As   : ##UCInclCancelled
+    Modifies : UCInclCancelled
+
+[Line: UCF Optional Line]
+    Fields : UCF Prompt, UCF Optional
+    Local  : Field : UCF Prompt : Set As : "Include Optional vouchers"
+
+[Field: UCF Optional]
+    Use      : UCF Logical
+    Set As   : ##UCInclOptional
+    Modifies : UCInclOptional
+
+[Line: UCF Details Line]
+    Fields : UCF Prompt, UCF Details
+    Local  : Field : UCF Prompt : Set As : "Show item / service wise details"
+
+[Field: UCF Details]
+    Use      : UCF Logical
+    Set As   : ##UCShowDetails
+    Modifies : UCShowDetails
+
+;; ---- groups / ledgers ---------------------------------------------------------------
+[Line: UCF Grp1 Line]
+    Fields : UCF Prompt, UCF Grp1
+    Local  : Field : UCF Prompt : Set As : @@UCGrp1Label
+
+[Field: UCF Grp1]
+    Use      : UCF Name
+    Table    : UC Groups, End of List
+    Set As   : ##UCGrp1
+    Modifies : UCGrp1
+
+[Line: UCF Grp2 Line]
+    Fields : UCF Prompt, UCF Grp2
+    Local  : Field : UCF Prompt : Set As : @@UCGrp2Label
+
+[Field: UCF Grp2]
+    Use      : UCF Name
+    Table    : UC Groups, End of List
+    Set As   : ##UCGrp2
+    Modifies : UCGrp2
+
+[Line: UCF Grp3 Line]
+    Fields : UCF Prompt, UCF Grp3
+    Local  : Field : UCF Prompt : Set As : @@UCGrp3Label
+
+[Field: UCF Grp3]
+    Use      : UCF Name
+    Table    : UC Groups, End of List
+    Set As   : ##UCGrp3
+    Modifies : UCGrp3
+
+[Line: UCF GrpX1 Line]
+    Fields : UCF Prompt, UCF GrpX1
+    Local  : Field : UCF Prompt : Set As : "Additional custom group 1"
+
+[Field: UCF GrpX1]
+    Use      : UCF Name
+    Table    : UC Groups, End of List
+    Set As   : ##UCGrpX1
+    Modifies : UCGrpX1
+
+[Line: UCF GrpX2 Line]
+    Fields : UCF Prompt, UCF GrpX2
+    Local  : Field : UCF Prompt : Set As : "Additional custom group 2"
+
+[Field: UCF GrpX2]
+    Use      : UCF Name
+    Table    : UC Groups, End of List
+    Set As   : ##UCGrpX2
+    Modifies : UCGrpX2
+
+[Line: UCF LedX1 Line]
+    Fields : UCF Prompt, UCF LedX1
+    Local  : Field : UCF Prompt : Set As : "Additional custom ledger 1"
+
+[Field: UCF LedX1]
+    Use      : UCF Name
+    Table    : UC Ledgers, End of List
+    Set As   : ##UCLedX1
+    Modifies : UCLedX1
+
+[Line: UCF LedX2 Line]
+    Fields : UCF Prompt, UCF LedX2
+    Local  : Field : UCF Prompt : Set As : "Additional custom ledger 2"
+
+[Field: UCF LedX2]
+    Use      : UCF Name
+    Table    : UC Ledgers, End of List
+    Set As   : ##UCLedX2
+    Modifies : UCLedX2
+
+[Line: UCF Excl Line]
+    Fields : UCF Prompt, UCF Excl
+    Local  : Field : UCF Prompt : Set As : "Exclude ledger from register"
+
+[Field: UCF Excl]
+    Use      : UCF Name
+    Table    : UC Ledgers, End of List
+    Set As   : ##UCExclLed1
+    Modifies : UCExclLed1
+
+[Line: UCF Round Line]
+    Fields : UCF Prompt, UCF Round
+    Local  : Field : UCF Prompt : Set As : "Round-off ledger (if not auto-detected)"
+
+[Field: UCF Round]
+    Use      : UCF Name
+    Table    : UC Ledgers, End of List
+    Set As   : ##UCRoundLed
+    Modifies : UCRoundLed
+
+;; ================================ END OF FILE ========================================
