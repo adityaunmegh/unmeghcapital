@@ -2,7 +2,7 @@
 ;;  UC GST SALES & PURCHASE REGISTER
 ;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
 ;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
-;;  Version      : 2.0  (Dr/Cr based values - no sign flipping; F12 Filters removed)
+;;  Version      : 2.1  (F4 GST filter: GST / Non GST / Both)
 ;;
 ;;  INSTALLATION
 ;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
@@ -15,6 +15,7 @@
 ;;
 ;;  INSIDE THE REPORT
 ;;    F2  : Period (From / To)
+;;    F4  : GST Filter - GST / Non GST / Both
 ;;    (Filters screen is retained in the file but not shown on the button bar)
 ;;
 ;;  HOW VALUES ARE COMPUTED  (no duplicate counting)
@@ -207,7 +208,12 @@
 
 [Form: UC Register]
     Parts   : UC Reg Title, UC Reg Body
-    Buttons : UC Btn Period
+    Buttons : UC Btn Period, UC Btn GST
+
+[Button: UC Btn GST]
+    Key    : F4
+    Title  : "GST Filter"
+    Action : Modify Variables : UC Register GST Filter
 
 [Button: UC Btn Period]
     Key    : F2
@@ -216,7 +222,7 @@
 
 
 [Part: UC Reg Title]
-    Lines  : UC Reg Title1, UC Reg Title2, UC Reg Title3
+    Lines  : UC Reg Title1, UC Reg Title2, UC Reg Title3, UC Reg Title4
 
 [Line: UC Reg Title1]
     Fields : UC Title Fld
@@ -231,6 +237,10 @@
 [Line: UC Reg Title3]
     Fields : UC Title Fld
     Local  : Field : UC Title Fld : Set As : @@UCPeriodText
+
+[Line: UC Reg Title4]
+    Fields : UC Title Fld
+    Local  : Field : UC Title Fld : Set As : @@UCGSTViewText
     Space Bottom : 0.5
 
 [Field: UC Title Fld]
@@ -1104,6 +1114,8 @@
     UCFromText      : $$String:##UCFromDate
     UCToText        : $$String:##UCToDate
     UCPeriodText    : "For the period " + @@UCFromText + " to " + @@UCToText
+    UCGSTBoth       : (##UCInclWithGST) AND (##UCInclNoGST)
+    UCGSTViewText   : if @@UCGSTBoth then "GST Status : Both (GST + Non GST)" else if ##UCInclWithGST then "GST Status : GST vouchers only" else if ##UCInclNoGST then "GST Status : Non GST vouchers only" else "GST Status : none selected (press F4)"
     UCTitleText     : if @@UCIsSalesReg then "Sales Register" else "Purchase Register"
     UCItemHead      : if @@UCIsSalesReg then "Sales Items / Service" else "Purchase Items / Service"
     UCLedgerHead    : "Ledgers"
@@ -1616,6 +1628,35 @@
 [Line: UCP To Line]
     Fields : UCP Prompt, UCF To
     Local  : Field : UCP Prompt : Set As : "To Date"
+
+
+;; =====================================================================================
+;;  GST FILTER SCREEN  (F4)   Yes/Yes = Both, Yes/No = GST only, No/Yes = Non GST only
+;; =====================================================================================
+
+[Report: UC Register GST Filter]
+    Form  : UC Register GST Filter
+    Title : "GST Filter"
+
+[Form: UC Register GST Filter]
+    Parts : UC GSTF Part
+    Width : 35% Screen
+
+[Part: UC GSTF Part]
+    Lines : UCG WithGST Line, UCG NoGST Line
+
+[Field: UCG Prompt]
+    Type  : String
+    Width : 24
+    Style : Normal
+
+[Line: UCG WithGST Line]
+    Fields : UCG Prompt, UCF WithGST
+    Local  : Field : UCG Prompt : Set As : "Show GST vouchers"
+
+[Line: UCG NoGST Line]
+    Fields : UCG Prompt, UCF NoGST
+    Local  : Field : UCG Prompt : Set As : "Show Non GST vouchers"
 
 
 ;; =====================================================================================
