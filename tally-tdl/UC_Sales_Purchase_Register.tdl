@@ -16,7 +16,6 @@
 ;;  INSIDE THE REPORT
 ;;    F2  : Period (From / To)
 ;;    (Filters screen is retained in the file but not shown on the button bar)
-;;          cancelled / optional vouchers, detailed view, custom groups / ledgers)
 ;;
 ;;  HOW VALUES ARE COMPUTED  (no duplicate counting)
 ;;    Every ledger line of a voucher is classified into exactly ONE bucket, in this
