@@ -2,7 +2,7 @@
 ;;  UC GST SALES & PURCHASE REGISTER
 ;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
 ;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
-;;  Version      : 1.8  (purchase amounts negated by subtraction)
+;;  Version      : 1.9  (register flag as Logical variable, version shown in heading)
 ;;
 ;;  INSTALLATION
 ;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
@@ -69,6 +69,10 @@
 
 [Variable: UCRegType]
     Type    : String
+
+[Variable: UCIsPurch]
+    Type    : Logical
+    Default : No
 
 [Variable: UCFromDate]
     Type    : Date
@@ -154,7 +158,7 @@
 
 [Report: UC Register Base]
     Form     : UC Register
-    Variable : UCRegType, UCFromDate, UCToDate, UCParty, UCLedger, UCVchType, UCExtraVch
+    Variable : UCRegType, UCIsPurch, UCFromDate, UCToDate, UCParty, UCLedger, UCVchType, UCExtraVch
     Variable : UCInclAcctVch, UCInclB2B, UCInclB2C, UCInclWithGST, UCInclNoGST
     Variable : UCInclCancelled, UCInclOptional, UCShowDetails
     Variable : UCGrp1, UCGrp2, UCGrp3, UCGrpX1, UCGrpX2, UCLedX1, UCLedX2, UCExclLed1, UCRoundLed
@@ -183,6 +187,7 @@
     Use      : UC Register Base
     Title    : "Sales Register"
     Set      : UCRegType : "Sales"
+    Set      : UCIsPurch : No
     Set      : UCGrp1    : "Sales Accounts"
     Set      : UCGrp2    : "Direct Incomes"
     Set      : UCGrp3    : "Indirect Incomes"
@@ -191,6 +196,7 @@
     Use      : UC Register Base
     Title    : "Purchase Register"
     Set      : UCRegType : "Purchase"
+    Set      : UCIsPurch : Yes
     Set      : UCGrp1    : "Purchase Accounts"
     Set      : UCGrp2    : "Direct Expenses"
     Set      : UCGrp3    : "Indirect Expenses"
@@ -898,7 +904,7 @@
     UCNoGSTVch      : NOT @@UCHasGST
 
     ;; ---- voucher class -------------------------------------------------------------
-    UCIsSalesReg    : ##UCRegType = "Sales"
+    UCIsSalesReg    : NOT ##UCIsPurch
     UCIsSalesType   : $$IsSales:$VoucherTypeName
     UCIsPurcType    : $$IsPurchase:$VoucherTypeName
     UCIsPrimaryType : if @@UCIsSalesReg then @@UCIsSalesType else @@UCIsPurcType
@@ -989,15 +995,15 @@
     UCNegIGST       : @@UCRawIGST - @@UCRawIGST - @@UCRawIGST
     UCNegRound      : @@UCRawRound - @@UCRawRound - @@UCRawRound
     UCNegParty      : @@UCPartyAmt - @@UCPartyAmt - @@UCPartyAmt
-    UCVTaxable      : if @@UCIsSalesReg then @@UCRawTaxable else @@UCNegTaxable
-    UCVNoGST        : if @@UCIsSalesReg then @@UCRawNoGST else @@UCNegNoGST
-    UCVCGST         : if @@UCIsSalesReg then @@UCRawCGST else @@UCNegCGST
-    UCVSGST         : if @@UCIsSalesReg then @@UCRawSGST else @@UCNegSGST
-    UCVIGST         : if @@UCIsSalesReg then @@UCRawIGST else @@UCNegIGST
-    UCVRound        : if @@UCIsSalesReg then @@UCRawRound else @@UCNegRound
+    UCVTaxable      : if ##UCIsPurch then @@UCNegTaxable else @@UCRawTaxable
+    UCVNoGST        : if ##UCIsPurch then @@UCNegNoGST else @@UCRawNoGST
+    UCVCGST         : if ##UCIsPurch then @@UCNegCGST else @@UCRawCGST
+    UCVSGST         : if ##UCIsPurch then @@UCNegSGST else @@UCRawSGST
+    UCVIGST         : if ##UCIsPurch then @@UCNegIGST else @@UCRawIGST
+    UCVRound        : if ##UCIsPurch then @@UCNegRound else @@UCRawRound
     UCVTaxAll       : @@UCVCGST + @@UCVSGST + @@UCVIGST
     UCVCompSum      : @@UCVTaxable + @@UCVNoGST + @@UCVTaxAll + @@UCVRound
-    UCPartyVal      : if @@UCIsSalesReg then @@UCNegParty else @@UCPartyAmt
+    UCPartyVal      : if ##UCIsPurch then @@UCPartyAmt else @@UCNegParty
     UCVInvValue     : if @@UCPartyAmt = 0 then @@UCVCompSum else @@UCPartyVal
     UCNTaxable      : $$Number:@@UCVTaxable
     UCNTaxAll       : $$Number:@@UCVTaxAll
@@ -1031,7 +1037,7 @@
     UCVchNoText     : $VoucherNumber + @@UCOptionalTag
     UCFromText      : $$String:##UCFromDate
     UCToText        : $$String:##UCToDate
-    UCPeriodText    : "For the period " + @@UCFromText + " to " + @@UCToText
+    UCPeriodText    : "For the period " + @@UCFromText + " to " + @@UCToText + "   (TDL v1.9)"
     UCTitleText     : if @@UCIsSalesReg then "Sales Register" else "Purchase Register"
     UCItemHead      : if @@UCIsSalesReg then "Sales Items / Service" else "Purchase Items / Service"
     UCLedgerHead    : "Ledgers"
@@ -1060,7 +1066,7 @@
     UCLineCGSTx2    : @@UCLineCGSTRate * 2
     UCLineRate      : if @@UCLineIGSTRate > 0 then @@UCLineIGSTRate else @@UCLineCGSTx2
     UCLineNegAmt    : $Amount - $Amount - $Amount
-    UCLineSignedAmt : if @@UCIsSalesReg then $Amount else @@UCLineNegAmt
+    UCLineSignedAmt : if ##UCIsPurch then @@UCLineNegAmt else $Amount
     UCItemIsTaxable : #UCVHasGST AND NOT @@UCLineNoGSTTax
     UCSvcIsTaxable  : #UCVHasGST AND NOT @@UCSvcNoGST
     UCItemTaxVal    : if @@UCItemIsTaxable then @@UCLineSignedAmt else 0
