@@ -2,7 +2,7 @@
 ;;  UC GST SALES & PURCHASE REGISTER
 ;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
 ;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
-;;  Version      : 1.4  (HSN/SAC from masters, ledger list fix, "Ledgers" heading)
+;;  Version      : 1.5  (column widths, column borders, compact period screen)
 ;;
 ;;  INSTALLATION
 ;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
@@ -255,98 +255,118 @@
     Type   : Date
     Width  : 10
     Format : "Short Date"
+    Border : Thin Left Right
 
 [Field: UCCVchNo]
     Type   : String
-    Width  : 14
+    Width  : 15
+    Border : Thin Right
 
 [Field: UCCSupInv]
     Type      : String
     Width     : 14
     Invisible : @@UCIsSalesReg
+    Border : Thin Right
 
 [Field: UCCSupDate]
     Type      : Date
     Width     : 10
     Format    : "Short Date"
     Invisible : @@UCIsSalesReg
+    Border : Thin Right
 
 [Field: UCCGSTIN]
     Type   : String
     Width  : 16
+    Border : Thin Right
 
 [Field: UCCParty]
     Type   : String
     Width  : 28
+    Border : Thin Right
 
 [Field: UCCItem]
     Type   : String
-    Width  : 36
+    Width  : 30
+    Border : Thin Right
 
 [Field: UCCHSN]
     Type   : String
-    Width  : 10
+    Width  : 9
+    Border : Thin Right
 
 [Field: UCCQty]
     Type   : Number
-    Width  : 10
+    Width  : 9
     Format : "NoZero, Decimals:3"
     Align  : Right
+    Border : Thin Right
 
 [Field: UCCUnit]
     Type   : String
-    Width  : 6
+    Width  : 5
+    Border : Thin Right
 
 [Field: UCCRate]
     Type   : Number
-    Width  : 11
+    Width  : 10
     Format : "NoZero, Decimals:2"
     Align  : Right
+    Border : Thin Right
 
 [Field: UCCLedger]
     Type   : String
-    Width  : 32
+    Width  : 26
+    Border : Thin Right
 
 [Field: UCCTaxable]
     Type   : Amount
-    Width  : 14
+    Width  : 13
     Format : "NoZero"
+    Border : Thin Right
 
 [Field: UCCNoGST]
     Type   : Amount
-    Width  : 14
+    Width  : 12
     Format : "NoZero"
+    Border : Thin Right
 
 [Field: UCCGSTRate]
     Type   : Number
-    Width  : 7
+    Width  : 6
     Format : "NoZero, Decimals:2"
     Align  : Right
+    Border : Thin Right
 
 [Field: UCCCGST]
     Type   : Amount
-    Width  : 13
+    Width  : 12
     Format : "NoZero"
+    Border : Thin Right
 
 [Field: UCCSGST]
     Type   : Amount
-    Width  : 13
+    Width  : 12
     Format : "NoZero"
+    Border : Thin Right
 
 [Field: UCCIGST]
     Type   : Amount
-    Width  : 13
+    Width  : 12
     Format : "NoZero"
+    Border : Thin Right
 
 [Field: UCCRound]
     Type   : Amount
-    Width  : 10
+    Width  : 9
     Format : "NoZero"
+    Border : Thin Right
 
 [Field: UCCInvValue]
     Type   : Amount
-    Width  : 15
+    Width  : 14
     Format : "NoZero"
+    Border : Thin Right
 
 
 ;; -------------------------------------------------------------------------------------
@@ -358,7 +378,6 @@
     Border : Thin Top Bottom
     Local  : Field : Default     : Type   : String
     Local  : Field : Default     : Style  : Normal Bold
-    Local  : Field : Default     : Align  : Centre
     Local  : Field : Default     : Lines  : 0
     Local  : Field : UCCDate     : Set As : "Date"
     Local  : Field : UCCVchNo    : Set As : "Vch No"
@@ -1481,10 +1500,23 @@
 
 [Form: UC Register Period]
     Parts : UC Period Part
-    Width : 40% Screen
+    Width : 25% Screen
 
 [Part: UC Period Part]
-    Lines : UCF From Line, UCF To Line
+    Lines : UCP From Line, UCP To Line
+
+[Field: UCP Prompt]
+    Type  : String
+    Width : 12
+    Style : Normal
+
+[Line: UCP From Line]
+    Fields : UCP Prompt, UCF From
+    Local  : Field : UCP Prompt : Set As : "From Date"
+
+[Line: UCP To Line]
+    Fields : UCP Prompt, UCF To
+    Local  : Field : UCP Prompt : Set As : "To Date"
 
 
 ;; =====================================================================================
@@ -1510,7 +1542,7 @@
 ;; ---- common pieces ------------------------------------------------------------------
 [Field: UCF Prompt]
     Type  : String
-    Width : 45
+    Width : 42
     Style : Normal
 
 [Field: UCF Head]
