@@ -2,7 +2,7 @@
 ;;  UC GST SALES & PURCHASE REGISTER
 ;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
 ;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
-;;  Version      : 1.5  (column widths, column borders, compact period screen)
+;;  Version      : 1.6  (amount columns right-aligned and fitted)
 ;;
 ;;  INSTALLATION
 ;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
@@ -321,15 +321,17 @@
 
 [Field: UCCTaxable]
     Type   : Amount
-    Width  : 13
+    Width  : 14
     Format : "NoZero"
     Border : Thin Right
+    Align  : Right
 
 [Field: UCCNoGST]
     Type   : Amount
-    Width  : 12
+    Width  : 13
     Format : "NoZero"
     Border : Thin Right
+    Align  : Right
 
 [Field: UCCGSTRate]
     Type   : Number
@@ -343,30 +345,35 @@
     Width  : 12
     Format : "NoZero"
     Border : Thin Right
+    Align  : Right
 
 [Field: UCCSGST]
     Type   : Amount
     Width  : 12
     Format : "NoZero"
     Border : Thin Right
+    Align  : Right
 
 [Field: UCCIGST]
     Type   : Amount
     Width  : 12
     Format : "NoZero"
     Border : Thin Right
+    Align  : Right
 
 [Field: UCCRound]
     Type   : Amount
-    Width  : 9
+    Width  : 8
     Format : "NoZero"
     Border : Thin Right
+    Align  : Right
 
 [Field: UCCInvValue]
     Type   : Amount
     Width  : 14
     Format : "NoZero"
     Border : Thin Right
+    Align  : Right
 
 
 ;; -------------------------------------------------------------------------------------
