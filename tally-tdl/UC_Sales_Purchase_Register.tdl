@@ -2,7 +2,7 @@
 ;;  UC GST SALES & PURCHASE REGISTER
 ;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
 ;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
-;;  Version      : 1.9  (register flag as Logical variable, version shown in heading)
+;;  Version      : 2.0  (Dr/Cr based values - no sign flipping; F12 Filters removed)
 ;;
 ;;  INSTALLATION
 ;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
@@ -15,7 +15,7 @@
 ;;
 ;;  INSIDE THE REPORT
 ;;    F2  : Period (From / To)
-;;    F12 : Filters & Configuration (party, ledger, voucher type, GST status,
+;;    (Filters screen is retained in the file but not shown on the button bar)
 ;;          cancelled / optional vouchers, detailed view, custom groups / ledgers)
 ;;
 ;;  HOW VALUES ARE COMPUTED  (no duplicate counting)
@@ -208,17 +208,13 @@
 
 [Form: UC Register]
     Parts   : UC Reg Title, UC Reg Body
-    Buttons : UC Btn Period, UC Btn Filters
+    Buttons : UC Btn Period
 
 [Button: UC Btn Period]
     Key    : F2
     Title  : "Period"
     Action : Modify Variables : UC Register Period
 
-[Button: UC Btn Filters]
-    Key    : F12
-    Title  : "Filters"
-    Action : Modify Variables : UC Register Filters
 
 [Part: UC Reg Title]
     Lines  : UC Reg Title1, UC Reg Title2, UC Reg Title3
@@ -907,7 +903,7 @@
     UCIsSalesReg    : NOT ##UCIsPurch
     UCIsSalesType   : $$IsSales:$VoucherTypeName
     UCIsPurcType    : $$IsPurchase:$VoucherTypeName
-    UCIsPrimaryType : if @@UCIsSalesReg then @@UCIsSalesType else @@UCIsPurcType
+    UCIsPrimaryType : ((@@UCIsSalesReg) AND (@@UCIsSalesType)) OR ((##UCIsPurch) AND (@@UCIsPurcType))
     UCIsCNType      : $$IsCreditNote:$VoucherTypeName
     UCIsDNType      : $$IsDebitNote:$VoucherTypeName
     UCIsJrnlType    : $$IsJournal:$VoucherTypeName
@@ -954,62 +950,133 @@
 
     ;; ---- voucher level checks -------------------------------------------------------
     UCLedRegCount   : $$FilterCount:LedgerEntries:UCFRegLed
-    UCInvRegCount   : if $IsInvoice then @@UCInvRegCnt else 0
+    UCInvRegCount   : @@UCInvRegCnt
     UCInvRegCnt     : $$FilterCount:InventoryEntries:UCFRegInv
     UCHasRegLines   : (@@UCLedRegCount > 0) OR (@@UCInvRegCount > 0)
     UCFltLedCnt     : $$FilterCount:LedgerEntries:UCFLedMatch
     UCFltInvCnt     : $$FilterCount:InventoryEntries:UCFInvLedMatch
     UCHasFltLedger  : (@@UCFltLedCnt > 0) OR (@@UCFltInvCnt > 0)
 
-    ;; ---- voucher level amounts (raw Tally sign: Cr +, Dr -) -----------------------
-    UCLedAll        : $$FilterAmtTotal:LedgerEntries:UCFRegLed:$Amount
-    UCLedNoGST      : $$FilterAmtTotal:LedgerEntries:UCFRegLedNoGST:$Amount
-    UCInvAllAmt     : $$FilterAmtTotal:InventoryEntries:UCFRegInv:$Amount
-    UCInvNoGSTAmt   : $$FilterAmtTotal:InventoryEntries:UCFRegInvNoGST:$Amount
-    UCInvAll        : if $IsInvoice then @@UCInvAllAmt else 0
-    UCInvNoGST      : if $IsInvoice then @@UCInvNoGSTAmt else 0
-    UCRawCGST       : $$FilterAmtTotal:LedgerEntries:UCFCGST:$Amount
-    UCRawSGST       : $$FilterAmtTotal:LedgerEntries:UCFSGST:$Amount
-    UCRawIGST       : $$FilterAmtTotal:LedgerEntries:UCFIGST:$Amount
-    UCRawRound      : $$FilterAmtTotal:LedgerEntries:UCFRound:$Amount
-    UCPartyAmt      : $$FilterAmtTotal:LedgerEntries:UCFParty:$Amount
-    UCAbsCGST       : $$Abs:@@UCRawCGST
-    UCAbsSGST       : $$Abs:@@UCRawSGST
-    UCAbsIGST       : $$Abs:@@UCRawIGST
-    UCAbsTaxSum     : @@UCAbsCGST + @@UCAbsSGST + @@UCAbsIGST
-    UCHasGST        : @@UCAbsTaxSum > 0
-    UCRawIncome     : @@UCLedAll + @@UCInvAll
-    UCLedTaxable    : @@UCLedAll - @@UCLedNoGST
-    UCInvTaxable    : @@UCInvAll - @@UCInvNoGST
-    UCBothTaxable   : @@UCLedTaxable + @@UCInvTaxable
-    UCRawTaxable    : if @@UCHasGST then @@UCBothTaxable else 0
-    UCRawNoGST      : @@UCRawIncome - @@UCRawTaxable
+    ;; ---- voucher level amounts ----------------------------------------------------
+    ;; Debit and credit lines are totalled separately and made positive with $$Abs, so
+    ;; every register value is a plain subtraction of two positive amounts:
+    ;;     Sales side : Credit - Debit          Purchase side : Debit - Credit
+    ;; No "if" result is ever used inside arithmetic (TallyPrime does not evaluate that).
+    UCLnIsDr        : $$IsDr:$Amount
+    UCLnIsCr        : NOT (@@UCLnIsDr)
+    UCFRegLedDr   : (@@UCFRegLed) AND (@@UCLnIsDr)
+    UCFRegLedCr   : (@@UCFRegLed) AND (@@UCLnIsCr)
+    UCDrRLedAll    : $$FilterAmtTotal:LedgerEntries:UCFRegLedDr:$Amount
+    UCCrRLedAll    : $$FilterAmtTotal:LedgerEntries:UCFRegLedCr:$Amount
+    UCDrLedAll     : $$Abs:@@UCDrRLedAll
+    UCCrLedAll     : $$Abs:@@UCCrRLedAll
+    UCPLedAll      : (@@UCDrLedAll) - (@@UCCrLedAll)
+    UCSLedAll      : (@@UCCrLedAll) - (@@UCDrLedAll)
+    UCFRegLedNoGSTDr : (@@UCFRegLedNoGST) AND (@@UCLnIsDr)
+    UCFRegLedNoGSTCr : (@@UCFRegLedNoGST) AND (@@UCLnIsCr)
+    UCDrRLedNoGST  : $$FilterAmtTotal:LedgerEntries:UCFRegLedNoGSTDr:$Amount
+    UCCrRLedNoGST  : $$FilterAmtTotal:LedgerEntries:UCFRegLedNoGSTCr:$Amount
+    UCDrLedNoGST   : $$Abs:@@UCDrRLedNoGST
+    UCCrLedNoGST   : $$Abs:@@UCCrRLedNoGST
+    UCPLedNoGST    : (@@UCDrLedNoGST) - (@@UCCrLedNoGST)
+    UCSLedNoGST    : (@@UCCrLedNoGST) - (@@UCDrLedNoGST)
+    UCFRegInvDr   : (@@UCFRegInv) AND (@@UCLnIsDr)
+    UCFRegInvCr   : (@@UCFRegInv) AND (@@UCLnIsCr)
+    UCDrRInvAll    : $$FilterAmtTotal:InventoryEntries:UCFRegInvDr:$Amount
+    UCCrRInvAll    : $$FilterAmtTotal:InventoryEntries:UCFRegInvCr:$Amount
+    UCDrInvAll     : $$Abs:@@UCDrRInvAll
+    UCCrInvAll     : $$Abs:@@UCCrRInvAll
+    UCPInvAll      : (@@UCDrInvAll) - (@@UCCrInvAll)
+    UCSInvAll      : (@@UCCrInvAll) - (@@UCDrInvAll)
+    UCFRegInvNoGSTDr : (@@UCFRegInvNoGST) AND (@@UCLnIsDr)
+    UCFRegInvNoGSTCr : (@@UCFRegInvNoGST) AND (@@UCLnIsCr)
+    UCDrRInvNoGST  : $$FilterAmtTotal:InventoryEntries:UCFRegInvNoGSTDr:$Amount
+    UCCrRInvNoGST  : $$FilterAmtTotal:InventoryEntries:UCFRegInvNoGSTCr:$Amount
+    UCDrInvNoGST   : $$Abs:@@UCDrRInvNoGST
+    UCCrInvNoGST   : $$Abs:@@UCCrRInvNoGST
+    UCPInvNoGST    : (@@UCDrInvNoGST) - (@@UCCrInvNoGST)
+    UCSInvNoGST    : (@@UCCrInvNoGST) - (@@UCDrInvNoGST)
+    UCFCGSTDr     : (@@UCFCGST) AND (@@UCLnIsDr)
+    UCFCGSTCr     : (@@UCFCGST) AND (@@UCLnIsCr)
+    UCDrRCGST      : $$FilterAmtTotal:LedgerEntries:UCFCGSTDr:$Amount
+    UCCrRCGST      : $$FilterAmtTotal:LedgerEntries:UCFCGSTCr:$Amount
+    UCDrCGST       : $$Abs:@@UCDrRCGST
+    UCCrCGST       : $$Abs:@@UCCrRCGST
+    UCPCGST        : (@@UCDrCGST) - (@@UCCrCGST)
+    UCSCGST        : (@@UCCrCGST) - (@@UCDrCGST)
+    UCFSGSTDr     : (@@UCFSGST) AND (@@UCLnIsDr)
+    UCFSGSTCr     : (@@UCFSGST) AND (@@UCLnIsCr)
+    UCDrRSGST      : $$FilterAmtTotal:LedgerEntries:UCFSGSTDr:$Amount
+    UCCrRSGST      : $$FilterAmtTotal:LedgerEntries:UCFSGSTCr:$Amount
+    UCDrSGST       : $$Abs:@@UCDrRSGST
+    UCCrSGST       : $$Abs:@@UCCrRSGST
+    UCPSGST        : (@@UCDrSGST) - (@@UCCrSGST)
+    UCSSGST        : (@@UCCrSGST) - (@@UCDrSGST)
+    UCFIGSTDr     : (@@UCFIGST) AND (@@UCLnIsDr)
+    UCFIGSTCr     : (@@UCFIGST) AND (@@UCLnIsCr)
+    UCDrRIGST      : $$FilterAmtTotal:LedgerEntries:UCFIGSTDr:$Amount
+    UCCrRIGST      : $$FilterAmtTotal:LedgerEntries:UCFIGSTCr:$Amount
+    UCDrIGST       : $$Abs:@@UCDrRIGST
+    UCCrIGST       : $$Abs:@@UCCrRIGST
+    UCPIGST        : (@@UCDrIGST) - (@@UCCrIGST)
+    UCSIGST        : (@@UCCrIGST) - (@@UCDrIGST)
+    UCFRoundDr    : (@@UCFRound) AND (@@UCLnIsDr)
+    UCFRoundCr    : (@@UCFRound) AND (@@UCLnIsCr)
+    UCDrRRound     : $$FilterAmtTotal:LedgerEntries:UCFRoundDr:$Amount
+    UCCrRRound     : $$FilterAmtTotal:LedgerEntries:UCFRoundCr:$Amount
+    UCDrRound      : $$Abs:@@UCDrRRound
+    UCCrRound      : $$Abs:@@UCCrRRound
+    UCPRound       : (@@UCDrRound) - (@@UCCrRound)
+    UCSRound       : (@@UCCrRound) - (@@UCDrRound)
+    UCFPartyDr    : (@@UCFParty) AND (@@UCLnIsDr)
+    UCFPartyCr    : (@@UCFParty) AND (@@UCLnIsCr)
+    UCDrRPty       : $$FilterAmtTotal:LedgerEntries:UCFPartyDr:$Amount
+    UCCrRPty       : $$FilterAmtTotal:LedgerEntries:UCFPartyCr:$Amount
+    UCDrPty        : $$Abs:@@UCDrRPty
+    UCCrPty        : $$Abs:@@UCCrRPty
+    UCPPty         : (@@UCDrPty) - (@@UCCrPty)
+    UCSPty         : (@@UCCrPty) - (@@UCDrPty)
 
-    ;; ---- displayed voucher values (register sign) ----------------------------------
-    ;; Purchase side is shown as Debit = positive. Amounts are negated by subtraction
-    ;; (x - x - x = -x) because multiplying a Tally amount by -1 does not flip its sign.
-    UCNegTaxable    : @@UCRawTaxable - @@UCRawTaxable - @@UCRawTaxable
-    UCNegNoGST      : @@UCRawNoGST - @@UCRawNoGST - @@UCRawNoGST
-    UCNegCGST       : @@UCRawCGST - @@UCRawCGST - @@UCRawCGST
-    UCNegSGST       : @@UCRawSGST - @@UCRawSGST - @@UCRawSGST
-    UCNegIGST       : @@UCRawIGST - @@UCRawIGST - @@UCRawIGST
-    UCNegRound      : @@UCRawRound - @@UCRawRound - @@UCRawRound
-    UCNegParty      : @@UCPartyAmt - @@UCPartyAmt - @@UCPartyAmt
-    UCVTaxable      : if ##UCIsPurch then @@UCNegTaxable else @@UCRawTaxable
-    UCVNoGST        : if ##UCIsPurch then @@UCNegNoGST else @@UCRawNoGST
-    UCVCGST         : if ##UCIsPurch then @@UCNegCGST else @@UCRawCGST
-    UCVSGST         : if ##UCIsPurch then @@UCNegSGST else @@UCRawSGST
-    UCVIGST         : if ##UCIsPurch then @@UCNegIGST else @@UCRawIGST
-    UCVRound        : if ##UCIsPurch then @@UCNegRound else @@UCRawRound
-    UCVTaxAll       : @@UCVCGST + @@UCVSGST + @@UCVIGST
-    UCVCompSum      : @@UCVTaxable + @@UCVNoGST + @@UCVTaxAll + @@UCVRound
-    UCPartyVal      : if ##UCIsPurch then @@UCPartyAmt else @@UCNegParty
-    UCVInvValue     : if @@UCPartyAmt = 0 then @@UCVCompSum else @@UCPartyVal
-    UCNTaxable      : $$Number:@@UCVTaxable
-    UCNTaxAll       : $$Number:@@UCVTaxAll
-    UCNTax100       : @@UCNTaxAll * 100
-    UCNRateRaw      : @@UCNTax100 / @@UCNTaxable
-    UCVGSTRate      : if @@UCNTaxable = 0 then 0 else @@UCNRateRaw
+    ;; GST present on the voucher
+    UCAbsTaxSum     : (@@UCDrCGST) + (@@UCCrCGST) + (@@UCDrSGST) + (@@UCCrSGST) + (@@UCDrIGST) + (@@UCCrIGST)
+    UCHasGST        : (@@UCAbsTaxSum) > 0
+    UCPGST          : (##UCIsPurch) AND (@@UCHasGST)
+    UCSGSTVch       : (@@UCIsSalesReg) AND (@@UCHasGST)
+    UCPIncome       : (@@UCPLedAll) + (@@UCPInvAll)
+    UCPNoGSTPart    : (@@UCPLedNoGST) + (@@UCPInvNoGST)
+    UCPTaxBoth      : (@@UCPIncome) - (@@UCPNoGSTPart)
+    UCPTaxAll       : (@@UCPCGST) + (@@UCPSGST) + (@@UCPIGST)
+    UCPComp         : (@@UCPIncome) + (@@UCPTaxAll) + (@@UCPRound)
+    UCPTaxBothN     : $$Number:@@UCPTaxBoth
+    UCPTaxAllN      : $$Number:@@UCPTaxAll
+    UCPTax100       : (@@UCPTaxAllN) * 100
+    UCPRateRaw      : (@@UCPTax100) / (@@UCPTaxBothN)
+    UCPRate         : if (@@UCPTaxBothN) = 0 then 0 else @@UCPRateRaw
+    UCSIncome       : (@@UCSLedAll) + (@@UCSInvAll)
+    UCSNoGSTPart    : (@@UCSLedNoGST) + (@@UCSInvNoGST)
+    UCSTaxBoth      : (@@UCSIncome) - (@@UCSNoGSTPart)
+    UCSTaxAll       : (@@UCSCGST) + (@@UCSSGST) + (@@UCSIGST)
+    UCSComp         : (@@UCSIncome) + (@@UCSTaxAll) + (@@UCSRound)
+    UCSTaxBothN     : $$Number:@@UCSTaxBoth
+    UCSTaxAllN      : $$Number:@@UCSTaxAll
+    UCSTax100       : (@@UCSTaxAllN) * 100
+    UCSRateRaw      : (@@UCSTax100) / (@@UCSTaxBothN)
+    UCSRate         : if (@@UCSTaxBothN) = 0 then 0 else @@UCSRateRaw
+    UCPtyAbsSum     : (@@UCDrPty) + (@@UCCrPty)
+    UCNoParty       : (@@UCPtyAbsSum) = 0
+    UCNoPartyP      : (##UCIsPurch) AND (@@UCNoParty)
+    UCNoPartyS      : (@@UCIsSalesReg) AND (@@UCNoParty)
+
+    ;; ---- displayed voucher values (one "if" choice at the top only) -----------------
+    UCVTaxable      : if @@UCPGST then @@UCPTaxBoth else if @@UCSGSTVch then @@UCSTaxBoth else 0
+    UCVNoGST        : if @@UCPGST then @@UCPNoGSTPart else if @@UCSGSTVch then @@UCSNoGSTPart else if ##UCIsPurch then @@UCPIncome else @@UCSIncome
+    UCVCGST         : if ##UCIsPurch then @@UCPCGST else @@UCSCGST
+    UCVSGST         : if ##UCIsPurch then @@UCPSGST else @@UCSSGST
+    UCVIGST         : if ##UCIsPurch then @@UCPIGST else @@UCSIGST
+    UCVRound        : if ##UCIsPurch then @@UCPRound else @@UCSRound
+    ;; invoice value = party ledger amount (party is on the opposite side of the register)
+    UCVInvValue     : if @@UCNoPartyP then @@UCPComp else if @@UCNoPartyS then @@UCSComp else if ##UCIsPurch then @@UCSPty else @@UCPPty
+    UCVGSTRate      : if ##UCIsPurch then @@UCPRate else @@UCSRate
 
     ;; ---- grand total GST rate (used in the total line) -----------------------------
     UCTTaxableAmt   : $$Total:UCVTaxable
@@ -1033,11 +1100,11 @@
     UCPartyName     : if @@UCPartyEmpty then @@UCAltParty else $PartyLedgerName
     UCCancelTag     : if $IsCancelled then " (Cancelled)" else ""
     UCOptionalTag   : if $IsOptional then " (Optional)" else ""
-    UCPartyText     : @@UCPartyName + @@UCCancelTag
-    UCVchNoText     : $VoucherNumber + @@UCOptionalTag
+    UCPartyText     : (@@UCPartyName) + (@@UCCancelTag)
+    UCVchNoText     : $VoucherNumber + (@@UCOptionalTag)
     UCFromText      : $$String:##UCFromDate
     UCToText        : $$String:##UCToDate
-    UCPeriodText    : "For the period " + @@UCFromText + " to " + @@UCToText + "   (TDL v1.9)"
+    UCPeriodText    : "For the period " + @@UCFromText + " to " + @@UCToText
     UCTitleText     : if @@UCIsSalesReg then "Sales Register" else "Purchase Register"
     UCItemHead      : if @@UCIsSalesReg then "Sales Items / Service" else "Purchase Items / Service"
     UCLedgerHead    : "Ledgers"
@@ -1065,8 +1132,11 @@
     UCLineCGSTRate  : $$Number:@@UCLineCGSTRaw
     UCLineCGSTx2    : @@UCLineCGSTRate * 2
     UCLineRate      : if @@UCLineIGSTRate > 0 then @@UCLineIGSTRate else @@UCLineCGSTx2
-    UCLineNegAmt    : $Amount - $Amount - $Amount
-    UCLineSignedAmt : if ##UCIsPurch then @@UCLineNegAmt else $Amount
+    UCLnAbs         : $$Abs:$Amount
+    UCLnZero        : ($Amount) - ($Amount)
+    UCLnNegAbs      : (@@UCLnZero) - (@@UCLnAbs)
+    UCLnPositive    : ((##UCIsPurch) AND (@@UCLnIsDr)) OR ((@@UCIsSalesReg) AND (@@UCLnIsCr))
+    UCLineSignedAmt : if @@UCLnPositive then @@UCLnAbs else @@UCLnNegAbs
     UCItemIsTaxable : #UCVHasGST AND NOT @@UCLineNoGSTTax
     UCSvcIsTaxable  : #UCVHasGST AND NOT @@UCSvcNoGST
     UCItemTaxVal    : if @@UCItemIsTaxable then @@UCLineSignedAmt else 0
@@ -1092,8 +1162,8 @@
     UCSvcMoreText   : $$String:@@UCSvcMore
     UCItemSuffix    : if @@UCItemCount > 1 then " (+" + @@UCItemMoreText + " more)" else ""
     UCSvcSuffix     : if @@UCSvcCount > 1 then " (+" + @@UCSvcMoreText + " more)" else ""
-    UCItemSummary   : @@UCFirstItem + @@UCItemSuffix
-    UCSvcSummary    : @@UCFirstSvc + @@UCSvcSuffix
+    UCItemSummary   : @@UCFirstItem + (@@UCItemSuffix)
+    UCSvcSummary    : @@UCFirstSvc + (@@UCSvcSuffix)
     UCCondItem      : if @@UCHasItems then @@UCItemSummary else @@UCSvcSummary
     UCFirstItemHSN  : $$CollectionField:@@UCItemLineHSN:1:AllInventoryEntries
     UCFirstSvcHSN   : $$FilterValue:@@UCLedLineHSN:LedgerEntries:1:UCFSvcLine
@@ -1110,9 +1180,9 @@
     UCOtherLedCnt   : $$FilterCount:LedgerEntries:UCFOtherLed
     UCOtherInvCntA  : $$FilterCount:InventoryEntries:UCFOtherInv
     UCOtherInvCnt   : if $IsInvoice then @@UCOtherInvCntA else 0
-    UCOtherCount    : @@UCOtherLedCnt + @@UCOtherInvCnt
+    UCOtherCount    : @@UCOtherLedCnt + (@@UCOtherInvCnt)
     UCOtherTag      : if @@UCOtherCount > 0 then " & others" else ""
-    UCCondLedger    : #UCVLedFirst + @@UCOtherTag
+    UCCondLedger    : #UCVLedFirst + (@@UCOtherTag)
 
 
     ;; ---- single-line lists for the voucher row (items, services, HSN, ledgers) ------
@@ -1217,16 +1287,16 @@
     UCManySvc       : @@UCSvcCount > 8
     UCManyLines     : @@UCManyItems OR @@UCManySvc
     UCMoreDots      : if @@UCManyLines then " ..." else ""
-    UCItemList      : @@UCJItm16 + @@UCMoreDots
+    UCItemList      : @@UCJItm16 + (@@UCMoreDots)
     UCHSNList       : @@UCJHsn16
-    UCLedgerList    : @@UCJLed16 + @@UCMoreDots
+    UCLedgerList    : @@UCJLed16 + (@@UCMoreDots)
 
     ;; ---- detailed / condensed switches for voucher-row item columns ----------------
     UCVItemText     : @@UCItemList
     UCVHSNText      : @@UCHSNList
-    UCVQtyVal       : @@UCCondQty
-    UCVUnitText     : @@UCCondUnit
-    UCVRateVal      : @@UCCondRate
+    UCVQtyVal       : (@@UCCondQty)
+    UCVUnitText     : (@@UCCondUnit)
+    UCVRateVal      : (@@UCCondRate)
 
     ;; ---- configuration screen labels ----------------------------------------------
     UCCfgHead       : if @@UCIsSalesReg then "Register Groups / Ledgers  (Income side)" else "Register Groups / Ledgers  (Expense side)"
