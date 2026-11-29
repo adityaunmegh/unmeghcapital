@@ -2,14 +2,14 @@
 ;;  UC GST SALES & PURCHASE REGISTER
 ;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
 ;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
-;;  Version      : 2.2  (all columns centred except Party and Items)
+;;  Version      : 2.3  (amounts right-aligned, others centred; menu under Display More Reports)
 ;;
 ;;  INSTALLATION
 ;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
 ;;    2. TallyPrime > F1 (Help) > TDLs & AddOns > F4 (Manage Local TDLs)
 ;;       Load TDL on Startup : Yes
 ;;       Location            : full path of this file
-;;    3. Gateway of Tally > "UC GST Registers" (hot key J)
+;;    3. Gateway of Tally > Display More Reports > "UC Sales & Purchase Registers" (U)
 ;;          S : Sales Register
 ;;          P : Purchase Register
 ;;
@@ -54,11 +54,14 @@
 ;;  MENU
 ;; =====================================================================================
 
-[#Menu: Gateway of Tally]
-    Add : Key Item : At End : "UC GST Registers" : J : Menu : UC GST Registers Menu
+;; Shown under Gateway of Tally > Display More Reports
+;; ("Display Menu" is the internal name of the Display More Reports menu)
+[#Menu: Display Menu]
+    Add : Item     : At End : Blank
+    Add : Key Item : At End : "UC Sales & Purchase Registers" : U : Menu : UC GST Registers Menu
 
 [Menu: UC GST Registers Menu]
-    Title    : "UC GST Registers"
+    Title    : "UC Sales & Purchase Registers"
     Key Item : "Sales Register"    : S : Display : UC Sales Register
     Key Item : "Purchase Register" : P : Display : UC Purchase Register
 
@@ -345,14 +348,14 @@
     Width  : 14
     Format : "NoZero"
     Border : Thin Right
-    Align  : Centre
+    Align  : Right
 
 [Field: UCCNoGST]
     Type   : Amount
     Width  : 13
     Format : "NoZero"
     Border : Thin Right
-    Align  : Centre
+    Align  : Right
 
 [Field: UCCGSTRate]
     Type   : Number
@@ -366,35 +369,35 @@
     Width  : 12
     Format : "NoZero"
     Border : Thin Right
-    Align  : Centre
+    Align  : Right
 
 [Field: UCCSGST]
     Type   : Amount
     Width  : 12
     Format : "NoZero"
     Border : Thin Right
-    Align  : Centre
+    Align  : Right
 
 [Field: UCCIGST]
     Type   : Amount
     Width  : 12
     Format : "NoZero"
     Border : Thin Right
-    Align  : Centre
+    Align  : Right
 
 [Field: UCCRound]
     Type   : Amount
     Width  : 8
     Format : "NoZero"
     Border : Thin Right
-    Align  : Centre
+    Align  : Right
 
 [Field: UCCInvValue]
     Type   : Amount
     Width  : 14
     Format : "NoZero"
     Border : Thin Right
-    Align  : Centre
+    Align  : Right
 
 
 ;; -------------------------------------------------------------------------------------
