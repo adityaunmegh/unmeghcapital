@@ -2,7 +2,7 @@
 ;;  UC GST SALES & PURCHASE REGISTER
 ;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
 ;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
-;;  Version      : 1.0
+;;  Version      : 1.1  (formula syntax fix)
 ;;
 ;;  INSTALLATION
 ;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
@@ -224,7 +224,7 @@
 
 [Line: UC Reg Title2]
     Fields : UC Title Fld
-    Local  : Field : UC Title Fld : Set As : if @@UCIsSalesReg then "Sales Register" else "Purchase Register"
+    Local  : Field : UC Title Fld : Set As : @@UCTitleText
     Local  : Field : UC Title Fld : Style  : Normal Bold
 
 [Line: UC Reg Title3]
@@ -366,12 +366,12 @@
     Local  : Field : UCCSupDate  : Set As : "Supplier Invoice Date"
     Local  : Field : UCCGSTIN    : Set As : "GSTIN"
     Local  : Field : UCCParty    : Set As : "Name of Party"
-    Local  : Field : UCCItem     : Set As : if @@UCIsSalesReg then "Sales Items / Service" else "Purchase Items / Service"
+    Local  : Field : UCCItem     : Set As : @@UCItemHead
     Local  : Field : UCCHSN      : Set As : "HSN/SAC"
     Local  : Field : UCCQty      : Set As : "Qty"
     Local  : Field : UCCUnit     : Set As : "Unit"
     Local  : Field : UCCRate     : Set As : "Rate"
-    Local  : Field : UCCLedger   : Set As : if @@UCIsSalesReg then "Sales Ledger(s)" else "Purchase Ledger(s)"
+    Local  : Field : UCCLedger   : Set As : @@UCLedgerHead
     Local  : Field : UCCTaxable  : Set As : "Taxable Value"
     Local  : Field : UCCNoGST    : Set As : "No GST Value"
     Local  : Field : UCCGSTRate  : Set As : "GST Rate %"
@@ -389,8 +389,8 @@
 [Line: UC Reg Vch Line]
     Fields  : UCVHasGST, UCVLedFirst
     Fields  : UCVDate, UCVVchNo, UCVSupInv, UCVSupDate, UCVGSTIN, UCVParty, UCVItem, UCVHSN, UCVQty, UCVUnit, UCVRate, UCVLedger, UCVTaxable, UCVNoGST, UCVGSTRate, UCVCGST, UCVSGST, UCVIGST, UCVRound, UCVInvValue
-    Explode : UC Reg Item Part : (##UCShowDetails) AND (@@UCItemCount > 0)
-    Explode : UC Reg Svc Part  : (##UCShowDetails) AND (@@UCSvcCount > 0)
+    Explode : UC Reg Item Part : @@UCShowItemPart
+    Explode : UC Reg Svc Part  : @@UCShowSvcPart
 
 ;; hidden helper fields (referenced with # by the detail lines / formulas)
 [Field: UCVHasGST]
@@ -429,23 +429,23 @@
 
 [Field: UCVItem]
     Use    : UCCItem
-    Set As : if ##UCShowDetails then "" else @@UCCondItem
+    Set As : @@UCVItemText
 
 [Field: UCVHSN]
     Use    : UCCHSN
-    Set As : if ##UCShowDetails then "" else @@UCCondHSN
+    Set As : @@UCVHSNText
 
 [Field: UCVQty]
     Use    : UCCQty
-    Set As : if ##UCShowDetails then 0 else @@UCCondQty
+    Set As : @@UCVQtyVal
 
 [Field: UCVUnit]
     Use    : UCCUnit
-    Set As : if ##UCShowDetails then "" else @@UCCondUnit
+    Set As : @@UCVUnitText
 
 [Field: UCVRate]
     Use    : UCCRate
-    Set As : if ##UCShowDetails then 0 else @@UCCondRate
+    Set As : @@UCVRateVal
 
 [Field: UCVLedger]
     Use    : UCCLedger
@@ -500,7 +500,7 @@
 
 [Field: UCIItem]
     Use    : UCCItem
-    Set As : "  " + $StockItemName
+    Set As : @@UCIndItem
     Style  : UC Italic
 
 [Field: UCIHSN]
@@ -530,12 +530,12 @@
 
 [Field: UCITaxable]
     Use    : UCCTaxable
-    Set As : if (#UCVHasGST) AND (NOT @@UCLineNoGSTTax) then (@@UCSign * $Amount) else 0
+    Set As : @@UCItemTaxVal
     Style  : UC Italic
 
 [Field: UCINoGST]
     Use    : UCCNoGST
-    Set As : if (#UCVHasGST) AND (NOT @@UCLineNoGSTTax) then 0 else (@@UCSign * $Amount)
+    Set As : @@UCItemNoGSTVal
     Style  : UC Italic
 
 [Field: UCIGSTRate]
@@ -557,11 +557,11 @@
     Fields    : UCCDate, UCCVchNo, UCCSupInv, UCCSupDate, UCCGSTIN, UCCParty
     Fields    : UCSItem, UCSHSN, UCCQty, UCCUnit, UCCRate, UCSLedger, UCSTaxable, UCSNoGST, UCSGSTRate
     Fields    : UCCCGST, UCCSGST, UCCIGST, UCCRound, UCCInvValue
-    Invisible : NOT @@UCFSvcLine
+    Invisible : @@UCNotSvcLine
 
 [Field: UCSItem]
     Use    : UCCItem
-    Set As : "  " + $LedgerName
+    Set As : @@UCIndLedger
     Style  : UC Italic
 
 [Field: UCSHSN]
@@ -576,12 +576,12 @@
 
 [Field: UCSTaxable]
     Use    : UCCTaxable
-    Set As : if (#UCVHasGST) AND (NOT @@UCSvcNoGST) then (@@UCSign * $Amount) else 0
+    Set As : @@UCSvcTaxVal
     Style  : UC Italic
 
 [Field: UCSNoGST]
     Use    : UCCNoGST
-    Set As : if (#UCVHasGST) AND (NOT @@UCSvcNoGST) then 0 else (@@UCSign * $Amount)
+    Set As : @@UCSvcNoGSTVal
     Style  : UC Italic
 
 [Field: UCSGSTRate]
@@ -613,7 +613,7 @@
 
 [Field: UCTGSTRate]
     Use    : UCCGSTRate
-    Set As : if ($$Number:$$Total:UCVTaxable) = 0 then 0 else $$Round:(((($$Number:$$Total:UCVCGST) + ($$Number:$$Total:UCVSGST) + ($$Number:$$Total:UCVIGST)) * 100) / ($$Number:$$Total:UCVTaxable)):0.01
+    Set As : @@UCTGSTRate
     Style  : Normal Bold
 
 [Field: UCTCGST]
@@ -656,109 +656,244 @@
     Filter : UCFltLedger, UCFltHasValue, UCFltGSTIN, UCFltGSTTax
 
 [System: Formula]
-    UCFltPeriod   : ($Date >= ##UCFromDate) AND ($Date <= ##UCToDate)
-    UCFltCancel   : (##UCInclCancelled) OR (NOT $IsCancelled)
-    UCFltOptional : (##UCInclOptional) OR (NOT $IsOptional)
-    UCFltVchType  : if ($$UCValid:##UCVchType) then ($VoucherTypeName = ##UCVchType) else (@@UCVchClassOK)
-    UCFltParty    : (NOT $$UCValid:##UCParty) OR ($PartyLedgerName = ##UCParty)
-    UCFltLedger   : (NOT $$UCValid:##UCLedger) OR (@@UCHasFltLedger)
-    UCFltHasValue : ($IsCancelled) OR (@@UCHasRegLines)
-    UCFltGSTIN    : ((##UCInclB2B) AND (NOT $$IsEmpty:@@UCGSTIN)) OR ((##UCInclB2C) AND ($$IsEmpty:@@UCGSTIN))
-    UCFltGSTTax   : ($IsCancelled) OR ((##UCInclWithGST) AND (@@UCHasGST)) OR ((##UCInclNoGST) AND (NOT @@UCHasGST))
+    ;; NOTE: every formula below is kept to ONE operation level - TDL evaluates
+    ;; strictly left to right and rejects function calls on bracketed expressions.
+
+    ;; ---- collection filters ------------------------------------------------------
+    UCFltPeriod     : ($Date >= ##UCFromDate) AND ($Date <= ##UCToDate)
+    UCFltCancel     : ##UCInclCancelled OR NOT $IsCancelled
+    UCFltOptional   : ##UCInclOptional OR NOT $IsOptional
+    UCFltVchType    : if @@UCVchTypeSel then @@UCVchTypeMatch else @@UCVchClassOK
+    UCFltParty      : @@UCPartyAll OR @@UCPartyMatch
+    UCFltLedger     : @@UCLedgerAll OR @@UCHasFltLedger
+    UCFltHasValue   : $IsCancelled OR @@UCHasRegLines
+    UCFltGSTIN      : @@UCB2BOK OR @@UCB2COK
+    UCFltGSTTax     : $IsCancelled OR @@UCWithGSTOK OR @@UCNoGSTOK
+
+    UCVchTypeSel    : $$UCValid:##UCVchType
+    UCVchTypeMatch  : $VoucherTypeName = ##UCVchType
+    UCPartySel      : $$UCValid:##UCParty
+    UCPartyAll      : NOT @@UCPartySel
+    UCPartyMatch    : $PartyLedgerName = ##UCParty
+    UCLedgerSel     : $$UCValid:##UCLedger
+    UCLedgerAll     : NOT @@UCLedgerSel
+    UCHasGSTIN      : NOT @@UCGSTINEmpty
+    UCGSTINEmpty    : $$IsEmpty:@@UCGSTIN
+    UCB2BOK         : ##UCInclB2B AND @@UCHasGSTIN
+    UCB2COK         : ##UCInclB2C AND @@UCGSTINEmpty
+    UCWithGSTOK     : ##UCInclWithGST AND @@UCHasGST
+    UCNoGSTOK       : ##UCInclNoGST AND @@UCNoGSTVch
+    UCNoGSTVch      : NOT @@UCHasGST
 
     ;; ---- voucher class -------------------------------------------------------------
     UCIsSalesReg    : ##UCRegType = "Sales"
     UCSign          : if @@UCIsSalesReg then 1 else -1
-    UCIsPrimaryType : if @@UCIsSalesReg then $$IsSales:$VoucherTypeName else $$IsPurchase:$VoucherTypeName
-    UCIsAcctType    : ($$IsJournal:$VoucherTypeName) OR ($$IsPayment:$VoucherTypeName) OR ($$IsReceipt:$VoucherTypeName)
-    UCIsExtraVch    : ($$UCValid:##UCExtraVch) AND ($VoucherTypeName = ##UCExtraVch)
-    UCVchClassOK    : (@@UCIsPrimaryType) OR ($$IsCreditNote:$VoucherTypeName) OR ($$IsDebitNote:$VoucherTypeName) OR ((##UCInclAcctVch) AND (@@UCIsAcctType)) OR (@@UCIsExtraVch)
+    UCNegSign       : if @@UCIsSalesReg then -1 else 1
+    UCIsSalesType   : $$IsSales:$VoucherTypeName
+    UCIsPurcType    : $$IsPurchase:$VoucherTypeName
+    UCIsPrimaryType : if @@UCIsSalesReg then @@UCIsSalesType else @@UCIsPurcType
+    UCIsCNType      : $$IsCreditNote:$VoucherTypeName
+    UCIsDNType      : $$IsDebitNote:$VoucherTypeName
+    UCIsJrnlType    : $$IsJournal:$VoucherTypeName
+    UCIsPymtType    : $$IsPayment:$VoucherTypeName
+    UCIsRcptType    : $$IsReceipt:$VoucherTypeName
+    UCIsAcctType    : @@UCIsJrnlType OR @@UCIsPymtType OR @@UCIsRcptType
+    UCAcctOK        : ##UCInclAcctVch AND @@UCIsAcctType
+    UCExtraSel      : $$UCValid:##UCExtraVch
+    UCExtraMatch    : $VoucherTypeName = ##UCExtraVch
+    UCIsExtraVch    : @@UCExtraSel AND @@UCExtraMatch
+    UCVchClassOK    : @@UCIsPrimaryType OR @@UCIsCNType OR @@UCIsDNType OR @@UCAcctOK OR @@UCIsExtraVch
 
     ;; ---- line classification (evaluated on a ledger / inventory entry) -------------
     UCInvLed        : $$CollectionField:$LedgerName:1:AccountingAllocations
     UCFRegLed       : $$UCIsRegLedger:$LedgerName
     UCFRegInv       : $$UCIsRegLedger:@@UCInvLed
-    UCFSvcLine      : ($$UCIsRegLedger:$LedgerName) AND ($$NumItems:InventoryAllocations = 0)
-    UCLineNoGSTTax  : ($GSTOvrdnTaxability Contains "Exempt") OR ($GSTOvrdnTaxability Contains "Nil") OR ($GSTOvrdnTaxability Contains "Non")
-    UCLedNA         : ($GSTApplicable:Ledger:$LedgerName) Contains "Not Applicable"
-    UCSvcNoGST      : (@@UCLineNoGSTTax) OR (@@UCLedNA)
-    UCFRegLedNoGST  : (@@UCFRegLed) AND (@@UCSvcNoGST)
-    UCFRegInvNoGST  : (@@UCFRegInv) AND (@@UCLineNoGSTTax)
-    UCFCGST         : ($$UCGSTHead:$LedgerName) = "C"
-    UCFSGST         : ($$UCGSTHead:$LedgerName) = "S"
-    UCFIGST         : ($$UCGSTHead:$LedgerName) = "I"
+    UCNoInvAlloc    : $$NumItems:InventoryAllocations = 0
+    UCFSvcLine      : @@UCFRegLed AND @@UCNoInvAlloc
+    UCNotSvcLine    : NOT @@UCFSvcLine
+    UCTxExempt      : $GSTOvrdnTaxability Contains "Exempt"
+    UCTxNil         : $GSTOvrdnTaxability Contains "Nil"
+    UCTxNon         : $GSTOvrdnTaxability Contains "Non"
+    UCLineNoGSTTax  : @@UCTxExempt OR @@UCTxNil OR @@UCTxNon
+    UCLedGSTApp     : $GSTApplicable:Ledger:$LedgerName
+    UCLedNA         : @@UCLedGSTApp Contains "Not Applicable"
+    UCSvcNoGST      : @@UCLineNoGSTTax OR @@UCLedNA
+    UCFRegLedNoGST  : @@UCFRegLed AND @@UCSvcNoGST
+    UCFRegInvNoGST  : @@UCFRegInv AND @@UCLineNoGSTTax
+    UCLedHead       : $$UCGSTHead:$LedgerName
+    UCFCGST         : @@UCLedHead = "C"
+    UCFSGST         : @@UCLedHead = "S"
+    UCFIGST         : @@UCLedHead = "I"
     UCFRound        : $$UCIsRoundLed:$LedgerName
-    UCFParty        : ($IsPartyLedger) AND (NOT $$UCIsRegLedger:$LedgerName) AND (NOT $$UCIsTaxLed:$LedgerName)
-    UCFNonReg       : (NOT $$UCIsRegLedger:$LedgerName) AND (NOT $$UCIsTaxLed:$LedgerName) AND (NOT $$UCIsRoundLed:$LedgerName)
+    UCLedIsTax      : $$UCIsTaxLed:$LedgerName
+    UCLedIsRound    : $$UCIsRoundLed:$LedgerName
+    UCFParty        : $IsPartyLedger AND NOT @@UCFRegLed AND NOT @@UCLedIsTax
+    UCFNonReg       : NOT @@UCFRegLed AND NOT @@UCLedIsTax AND NOT @@UCLedIsRound
     UCFLedMatch     : $LedgerName = ##UCLedger
     UCFInvLedMatch  : @@UCInvLed = ##UCLedger
-    UCFOtherLed     : (@@UCFRegLed) AND (NOT ($LedgerName = #UCVLedFirst))
-    UCFOtherInv     : (@@UCFRegInv) AND (NOT (@@UCInvLed = #UCVLedFirst))
+    UCLedIsFirst    : $LedgerName = #UCVLedFirst
+    UCInvIsFirst    : @@UCInvLed = #UCVLedFirst
+    UCFOtherLed     : @@UCFRegLed AND NOT @@UCLedIsFirst
+    UCFOtherInv     : @@UCFRegInv AND NOT @@UCInvIsFirst
 
     ;; ---- voucher level checks -------------------------------------------------------
-    UCInvRegCount   : if $IsInvoice then $$FilterCount:InventoryEntries:UCFRegInv else 0
-    UCHasRegLines   : ($$FilterCount:LedgerEntries:UCFRegLed > 0) OR (@@UCInvRegCount > 0)
-    UCHasFltLedger  : ($$FilterCount:LedgerEntries:UCFLedMatch > 0) OR ($$FilterCount:InventoryEntries:UCFInvLedMatch > 0)
+    UCLedRegCount   : $$FilterCount:LedgerEntries:UCFRegLed
+    UCInvRegCount   : if $IsInvoice then @@UCInvRegCnt else 0
+    UCInvRegCnt     : $$FilterCount:InventoryEntries:UCFRegInv
+    UCHasRegLines   : (@@UCLedRegCount > 0) OR (@@UCInvRegCount > 0)
+    UCFltLedCnt     : $$FilterCount:LedgerEntries:UCFLedMatch
+    UCFltInvCnt     : $$FilterCount:InventoryEntries:UCFInvLedMatch
+    UCHasFltLedger  : (@@UCFltLedCnt > 0) OR (@@UCFltInvCnt > 0)
 
     ;; ---- voucher level amounts (raw Tally sign: Cr +, Dr -) -----------------------
     UCLedAll        : $$FilterAmtTotal:LedgerEntries:UCFRegLed:$Amount
     UCLedNoGST      : $$FilterAmtTotal:LedgerEntries:UCFRegLedNoGST:$Amount
-    UCInvAll        : if $IsInvoice then $$FilterAmtTotal:InventoryEntries:UCFRegInv:$Amount else 0
-    UCInvNoGST      : if $IsInvoice then $$FilterAmtTotal:InventoryEntries:UCFRegInvNoGST:$Amount else 0
+    UCInvAllAmt     : $$FilterAmtTotal:InventoryEntries:UCFRegInv:$Amount
+    UCInvNoGSTAmt   : $$FilterAmtTotal:InventoryEntries:UCFRegInvNoGST:$Amount
+    UCInvAll        : if $IsInvoice then @@UCInvAllAmt else 0
+    UCInvNoGST      : if $IsInvoice then @@UCInvNoGSTAmt else 0
     UCRawCGST       : $$FilterAmtTotal:LedgerEntries:UCFCGST:$Amount
     UCRawSGST       : $$FilterAmtTotal:LedgerEntries:UCFSGST:$Amount
     UCRawIGST       : $$FilterAmtTotal:LedgerEntries:UCFIGST:$Amount
     UCRawRound      : $$FilterAmtTotal:LedgerEntries:UCFRound:$Amount
     UCPartyAmt      : $$FilterAmtTotal:LedgerEntries:UCFParty:$Amount
-    UCHasGST        : (($$Abs:@@UCRawCGST) + ($$Abs:@@UCRawSGST) + ($$Abs:@@UCRawIGST)) > 0
-    UCRawIncome     : (@@UCLedAll) + (@@UCInvAll)
-    UCRawTaxable    : if @@UCHasGST then (((@@UCLedAll) - (@@UCLedNoGST)) + ((@@UCInvAll) - (@@UCInvNoGST))) else 0
-    UCRawNoGST      : (@@UCRawIncome) - (@@UCRawTaxable)
+    UCAbsCGST       : $$Abs:@@UCRawCGST
+    UCAbsSGST       : $$Abs:@@UCRawSGST
+    UCAbsIGST       : $$Abs:@@UCRawIGST
+    UCAbsTaxSum     : @@UCAbsCGST + @@UCAbsSGST + @@UCAbsIGST
+    UCHasGST        : @@UCAbsTaxSum > 0
+    UCRawIncome     : @@UCLedAll + @@UCInvAll
+    UCLedTaxable    : @@UCLedAll - @@UCLedNoGST
+    UCInvTaxable    : @@UCInvAll - @@UCInvNoGST
+    UCBothTaxable   : @@UCLedTaxable + @@UCInvTaxable
+    UCRawTaxable    : if @@UCHasGST then @@UCBothTaxable else 0
+    UCRawNoGST      : @@UCRawIncome - @@UCRawTaxable
 
     ;; ---- displayed voucher values (register sign) ----------------------------------
-    UCVTaxable      : (@@UCSign) * (@@UCRawTaxable)
-    UCVNoGST        : (@@UCSign) * (@@UCRawNoGST)
-    UCVCGST         : (@@UCSign) * (@@UCRawCGST)
-    UCVSGST         : (@@UCSign) * (@@UCRawSGST)
-    UCVIGST         : (@@UCSign) * (@@UCRawIGST)
-    UCVRound        : (@@UCSign) * (@@UCRawRound)
-    UCVTaxAll       : (@@UCVCGST) + (@@UCVSGST) + (@@UCVIGST)
-    UCVCompSum      : (@@UCVTaxable) + (@@UCVNoGST) + (@@UCVTaxAll) + (@@UCVRound)
-    UCVInvValue     : if (@@UCPartyAmt = 0) then (@@UCVCompSum) else ((-1 * @@UCSign) * (@@UCPartyAmt))
-    UCVGSTRate      : if ($$Number:@@UCVTaxable) = 0 then 0 else $$Round:((($$Number:@@UCVTaxAll) * 100) / ($$Number:@@UCVTaxable)):0.01
+    UCVTaxable      : @@UCSign * @@UCRawTaxable
+    UCVNoGST        : @@UCSign * @@UCRawNoGST
+    UCVCGST         : @@UCSign * @@UCRawCGST
+    UCVSGST         : @@UCSign * @@UCRawSGST
+    UCVIGST         : @@UCSign * @@UCRawIGST
+    UCVRound        : @@UCSign * @@UCRawRound
+    UCVTaxAll       : @@UCVCGST + @@UCVSGST + @@UCVIGST
+    UCVCompSum      : @@UCVTaxable + @@UCVNoGST + @@UCVTaxAll + @@UCVRound
+    UCPartyVal      : @@UCNegSign * @@UCPartyAmt
+    UCVInvValue     : if @@UCPartyAmt = 0 then @@UCVCompSum else @@UCPartyVal
+    UCNTaxable      : $$Number:@@UCVTaxable
+    UCNTaxAll       : $$Number:@@UCVTaxAll
+    UCNTax100       : @@UCNTaxAll * 100
+    UCNRateRaw      : @@UCNTax100 / @@UCNTaxable
+    UCVGSTRate      : if @@UCNTaxable = 0 then 0 else @@UCNRateRaw
+
+    ;; ---- grand total GST rate (used in the total line) -----------------------------
+    UCTTaxableAmt   : $$Total:UCVTaxable
+    UCTCGSTAmt      : $$Total:UCVCGST
+    UCTSGSTAmt      : $$Total:UCVSGST
+    UCTIGSTAmt      : $$Total:UCVIGST
+    UCTTaxAmt       : @@UCTCGSTAmt + @@UCTSGSTAmt + @@UCTIGSTAmt
+    UCTNTaxable     : $$Number:@@UCTTaxableAmt
+    UCTNTax         : $$Number:@@UCTTaxAmt
+    UCTNTax100      : @@UCTNTax * 100
+    UCTNRateRaw     : @@UCTNTax100 / @@UCTNTaxable
+    UCTGSTRate      : if @@UCTNTaxable = 0 then 0 else @@UCTNRateRaw
 
     ;; ---- voucher text columns ------------------------------------------------------
-    UCGSTIN         : if (NOT $$IsEmpty:$PartyGSTIN) then $PartyGSTIN else $PartyGSTIN:Ledger:$PartyLedgerName
-    UCPartyName     : if (NOT $$IsEmpty:$PartyLedgerName) then $PartyLedgerName else $$FilterValue:$LedgerName:LedgerEntries:1:UCFNonReg
-    UCPartyText     : (@@UCPartyName) + (if $IsCancelled then " (Cancelled)" else "")
-    UCVchNoText     : ($VoucherNumber) + (if $IsOptional then " (Optional)" else "")
-    UCPeriodText    : "For the period " + ($$String:##UCFromDate) + " to " + ($$String:##UCToDate)
+    UCVchGSTIN      : $PartyGSTIN
+    UCLedGSTIN      : $PartyGSTIN:Ledger:$PartyLedgerName
+    UCVchGSTINEmpty : $$IsEmpty:@@UCVchGSTIN
+    UCGSTIN         : if @@UCVchGSTINEmpty then @@UCLedGSTIN else @@UCVchGSTIN
+    UCPartyEmpty    : $$IsEmpty:$PartyLedgerName
+    UCAltParty      : $$FilterValue:$LedgerName:LedgerEntries:1:UCFNonReg
+    UCPartyName     : if @@UCPartyEmpty then @@UCAltParty else $PartyLedgerName
+    UCCancelTag     : if $IsCancelled then " (Cancelled)" else ""
+    UCOptionalTag   : if $IsOptional then " (Optional)" else ""
+    UCPartyText     : @@UCPartyName + @@UCCancelTag
+    UCVchNoText     : $VoucherNumber + @@UCOptionalTag
+    UCFromText      : $$String:##UCFromDate
+    UCToText        : $$String:##UCToDate
+    UCPeriodText    : "For the period " + @@UCFromText + " to " + @@UCToText
+    UCTitleText     : if @@UCIsSalesReg then "Sales Register" else "Purchase Register"
+    UCItemHead      : if @@UCIsSalesReg then "Sales Items / Service" else "Purchase Items / Service"
+    UCLedgerHead    : if @@UCIsSalesReg then "Sales Ledger(s)" else "Purchase Ledger(s)"
 
     ;; ---- item / service helpers (evaluated on an inventory / ledger entry) ---------
     UCNumQty        : $$Number:$BilledQty
     UCItemUnit      : $BaseUnits:StockItem:$StockItemName
-    UCItemRate      : if ($$Number:$Rate) > 0 then ($$Number:$Rate) else (if (@@UCNumQty = 0) then 0 else (($$Number:($$Abs:$Amount)) / (@@UCNumQty)))
+    UCRateNum       : $$Number:$Rate
+    UCAbsAmt        : $$Abs:$Amount
+    UCAbsAmtNum     : $$Number:@@UCAbsAmt
+    UCEffRateRaw    : @@UCAbsAmtNum / @@UCNumQty
+    UCEffRate       : if @@UCNumQty = 0 then 0 else @@UCEffRateRaw
+    UCItemRate      : if @@UCRateNum > 0 then @@UCRateNum else @@UCEffRate
     UCFRateIGST     : ($GSTRateDutyHead Contains "IGST") OR ($GSTRateDutyHead Contains "Integrated")
     UCFRateCGST     : ($GSTRateDutyHead Contains "CGST") OR ($GSTRateDutyHead Contains "Central")
-    UCLineIGSTRate  : $$Number:($$FilterValue:$GSTRate:RateDetails:1:UCFRateIGST)
-    UCLineCGSTRate  : $$Number:($$FilterValue:$GSTRate:RateDetails:1:UCFRateCGST)
-    UCLineRate      : if (@@UCLineIGSTRate > 0) then (@@UCLineIGSTRate) else ((@@UCLineCGSTRate) * 2)
+    UCLineIGSTRaw   : $$FilterValue:$GSTRate:RateDetails:1:UCFRateIGST
+    UCLineCGSTRaw   : $$FilterValue:$GSTRate:RateDetails:1:UCFRateCGST
+    UCLineIGSTRate  : $$Number:@@UCLineIGSTRaw
+    UCLineCGSTRate  : $$Number:@@UCLineCGSTRaw
+    UCLineCGSTx2    : @@UCLineCGSTRate * 2
+    UCLineRate      : if @@UCLineIGSTRate > 0 then @@UCLineIGSTRate else @@UCLineCGSTx2
+    UCLineSignedAmt : @@UCSign * $Amount
+    UCItemIsTaxable : #UCVHasGST AND NOT @@UCLineNoGSTTax
+    UCSvcIsTaxable  : #UCVHasGST AND NOT @@UCSvcNoGST
+    UCItemTaxVal    : if @@UCItemIsTaxable then @@UCLineSignedAmt else 0
+    UCItemNoGSTVal  : if @@UCItemIsTaxable then 0 else @@UCLineSignedAmt
+    UCSvcTaxVal     : if @@UCSvcIsTaxable then @@UCLineSignedAmt else 0
+    UCSvcNoGSTVal   : if @@UCSvcIsTaxable then 0 else @@UCLineSignedAmt
+    UCIndItem       : "  " + $StockItemName
+    UCIndLedger     : "  " + $LedgerName
 
     ;; ---- condensed (one-row) item / ledger summary ---------------------------------
     UCItemCount     : $$NumItems:AllInventoryEntries
     UCSvcCount      : $$FilterCount:LedgerEntries:UCFSvcLine
+    UCHasItems      : @@UCItemCount > 0
+    UCHasSvc        : @@UCSvcCount > 0
+    UCOneItem       : @@UCItemCount = 1
+    UCShowItemPart  : ##UCShowDetails AND @@UCHasItems
+    UCShowSvcPart   : ##UCShowDetails AND @@UCHasSvc
     UCFirstItem     : $$CollectionField:$StockItemName:1:AllInventoryEntries
     UCFirstSvc      : $$FilterValue:$LedgerName:LedgerEntries:1:UCFSvcLine
-    UCItemSuffix    : if (@@UCItemCount > 1) then (" (+" + ($$String:(@@UCItemCount - 1)) + " more)") else ""
-    UCSvcSuffix     : if (@@UCSvcCount > 1) then (" (+" + ($$String:(@@UCSvcCount - 1)) + " more)") else ""
-    UCCondItem      : if (@@UCItemCount > 0) then ((@@UCFirstItem) + (@@UCItemSuffix)) else ((@@UCFirstSvc) + (@@UCSvcSuffix))
-    UCCondHSN       : if (@@UCItemCount > 0) then $$CollectionField:$GSTHSNName:1:AllInventoryEntries else $$FilterValue:$GSTHSNName:LedgerEntries:1:UCFSvcLine
-    UCCondQty       : if (@@UCItemCount = 1) then $$CollectionField:@@UCNumQty:1:AllInventoryEntries else 0
-    UCCondUnit      : if (@@UCItemCount = 1) then $$CollectionField:@@UCItemUnit:1:AllInventoryEntries else ""
-    UCCondRate      : if (@@UCItemCount = 1) then $$CollectionField:@@UCItemRate:1:AllInventoryEntries else 0
-    UCLedFirst      : if (@@UCInvRegCount > 0) then $$FilterValue:@@UCInvLed:InventoryEntries:1:UCFRegInv else $$FilterValue:$LedgerName:LedgerEntries:1:UCFRegLed
-    UCOtherCount    : ($$FilterCount:LedgerEntries:UCFOtherLed) + (if $IsInvoice then $$FilterCount:InventoryEntries:UCFOtherInv else 0)
-    UCCondLedger    : (#UCVLedFirst) + (if (@@UCOtherCount > 0) then " & others" else "")
+    UCItemMore      : @@UCItemCount - 1
+    UCSvcMore       : @@UCSvcCount - 1
+    UCItemMoreText  : $$String:@@UCItemMore
+    UCSvcMoreText   : $$String:@@UCSvcMore
+    UCItemSuffix    : if @@UCItemCount > 1 then " (+" + @@UCItemMoreText + " more)" else ""
+    UCSvcSuffix     : if @@UCSvcCount > 1 then " (+" + @@UCSvcMoreText + " more)" else ""
+    UCItemSummary   : @@UCFirstItem + @@UCItemSuffix
+    UCSvcSummary    : @@UCFirstSvc + @@UCSvcSuffix
+    UCCondItem      : if @@UCHasItems then @@UCItemSummary else @@UCSvcSummary
+    UCFirstItemHSN  : $$CollectionField:$GSTHSNName:1:AllInventoryEntries
+    UCFirstSvcHSN   : $$FilterValue:$GSTHSNName:LedgerEntries:1:UCFSvcLine
+    UCCondHSN       : if @@UCHasItems then @@UCFirstItemHSN else @@UCFirstSvcHSN
+    UCFirstQty      : $$CollectionField:@@UCNumQty:1:AllInventoryEntries
+    UCFirstUnit     : $$CollectionField:@@UCItemUnit:1:AllInventoryEntries
+    UCFirstRate     : $$CollectionField:@@UCItemRate:1:AllInventoryEntries
+    UCCondQty       : if @@UCOneItem then @@UCFirstQty else 0
+    UCCondUnit      : if @@UCOneItem then @@UCFirstUnit else ""
+    UCCondRate      : if @@UCOneItem then @@UCFirstRate else 0
+    UCFirstInvLed   : $$FilterValue:@@UCInvLed:InventoryEntries:1:UCFRegInv
+    UCFirstLedLed   : $$FilterValue:$LedgerName:LedgerEntries:1:UCFRegLed
+    UCLedFirst      : if @@UCInvRegCount > 0 then @@UCFirstInvLed else @@UCFirstLedLed
+    UCOtherLedCnt   : $$FilterCount:LedgerEntries:UCFOtherLed
+    UCOtherInvCntA  : $$FilterCount:InventoryEntries:UCFOtherInv
+    UCOtherInvCnt   : if $IsInvoice then @@UCOtherInvCntA else 0
+    UCOtherCount    : @@UCOtherLedCnt + @@UCOtherInvCnt
+    UCOtherTag      : if @@UCOtherCount > 0 then " & others" else ""
+    UCCondLedger    : #UCVLedFirst + @@UCOtherTag
+
+    ;; ---- detailed / condensed switches for voucher-row item columns ----------------
+    UCVItemText     : if ##UCShowDetails then "" else @@UCCondItem
+    UCVHSNText      : if ##UCShowDetails then "" else @@UCCondHSN
+    UCVQtyVal       : if ##UCShowDetails then 0 else @@UCCondQty
+    UCVUnitText     : if ##UCShowDetails then "" else @@UCCondUnit
+    UCVRateVal      : if ##UCShowDetails then 0 else @@UCCondRate
+
+    ;; ---- configuration screen labels ----------------------------------------------
+    UCCfgHead       : if @@UCIsSalesReg then "Register Groups / Ledgers  (Income side)" else "Register Groups / Ledgers  (Expense side)"
+    UCGrp1Label     : if @@UCIsSalesReg then "Sales group" else "Purchase group"
+    UCGrp2Label     : if @@UCIsSalesReg then "Direct Income group" else "Direct Expense group"
+    UCGrp3Label     : if @@UCIsSalesReg then "Indirect Income group" else "Indirect Expense group"
 
 
 ;; =====================================================================================
@@ -773,20 +908,25 @@
     01 : IF : $$IsEmpty:##pVal
     02 :     RETURN : No
     03 : END IF
-    04 : IF : (##pVal = $$SysName:EndOfList) OR (##pVal = $$SysName:NotApplicable)
+    04 : IF : ##pVal = $$SysName:EndOfList
     05 :     RETURN : No
     06 : END IF
-    07 : RETURN : Yes
+    07 : IF : ##pVal = $$SysName:NotApplicable
+    08 :     RETURN : No
+    09 : END IF
+    10 : RETURN : Yes
 
 ;; Yes when the ledger is a GST duty ledger (CGST / SGST / IGST / Cess)
 [Function: UCIsTaxLed]
-    Parameter : pLed : String
+    Parameter : pLed  : String
     Returns   : Logical
+    Variable  : vType : String
 
     01 : IF : $$IsEmpty:##pLed
     02 :     RETURN : No
     03 : END IF
-    04 : RETURN : ($TaxType:Ledger:##pLed) = "GST"
+    04 : SET : vType : $TaxType:Ledger:##pLed
+    05 : RETURN : ##vType = "GST"
 
 ;; Returns "C" (CGST), "S" (SGST/UTGST), "I" (IGST), "X" (other GST e.g. Cess), "" (not GST)
 [Function: UCGSTHead]
@@ -829,20 +969,24 @@
 [Function: UCIsRoundLed]
     Parameter : pLed : String
     Returns   : Logical
+    Variable  : vLim : Number
 
     01 : IF : $$IsEmpty:##pLed
     02 :     RETURN : No
     03 : END IF
-    04 : IF : ($$UCValid:##UCRoundLed) AND (##pLed = ##UCRoundLed)
-    05 :     RETURN : Yes
-    06 : END IF
-    07 : IF : ($$Number:($RoundingLimit:Ledger:##pLed)) > 0
-    08 :     RETURN : Yes
-    09 : END IF
-    10 : IF : (##pLed Contains "Round Off") OR (##pLed Contains "Round-Off") OR (##pLed Contains "RoundOff") OR (##pLed Contains "Rounding") OR (##pLed Contains "Rounded Off")
+    04 : IF : $$UCValid:##UCRoundLed
+    05 :     IF : ##pLed = ##UCRoundLed
+    06 :         RETURN : Yes
+    07 :     END IF
+    08 : END IF
+    09 : SET : vLim : $RoundingLimit:Ledger:##pLed
+    10 : IF : ##vLim > 0
     11 :     RETURN : Yes
     12 : END IF
-    13 : RETURN : No
+    13 : IF : (##pLed Contains "Round Off") OR (##pLed Contains "Round-Off") OR (##pLed Contains "RoundOff") OR (##pLed Contains "Rounding") OR (##pLed Contains "Rounded Off")
+    14 :     RETURN : Yes
+    15 : END IF
+    16 : RETURN : No
 
 ;; Yes when the ledger belongs to the register (configured groups / ledgers)
 ;; Priority: excluded ledger > GST ledger > round-off ledger > custom ledger > groups
@@ -853,47 +997,53 @@
     01 : IF : $$IsEmpty:##pLed
     02 :     RETURN : No
     03 : END IF
-    04 : IF : ($$UCValid:##UCExclLed1) AND (##pLed = ##UCExclLed1)
-    05 :     RETURN : No
-    06 : END IF
-    07 : IF : $$UCIsTaxLed:##pLed
-    08 :     RETURN : No
-    09 : END IF
-    10 : IF : $$UCIsRoundLed:##pLed
-    11 :     RETURN : No
-    12 : END IF
-    13 : IF : ($$UCValid:##UCLedX1) AND (##pLed = ##UCLedX1)
-    14 :     RETURN : Yes
-    15 : END IF
-    16 : IF : ($$UCValid:##UCLedX2) AND (##pLed = ##UCLedX2)
-    17 :     RETURN : Yes
-    18 : END IF
-    19 : IF : $$UCValid:##UCGrp1
-    20 :     IF : $$IsLedOfGrp:##pLed:##UCGrp1
-    21 :         RETURN : Yes
-    22 :     END IF
-    23 : END IF
-    24 : IF : $$UCValid:##UCGrp2
-    25 :     IF : $$IsLedOfGrp:##pLed:##UCGrp2
-    26 :         RETURN : Yes
-    27 :     END IF
-    28 : END IF
-    29 : IF : $$UCValid:##UCGrp3
-    30 :     IF : $$IsLedOfGrp:##pLed:##UCGrp3
-    31 :         RETURN : Yes
-    32 :     END IF
-    33 : END IF
-    34 : IF : $$UCValid:##UCGrpX1
-    35 :     IF : $$IsLedOfGrp:##pLed:##UCGrpX1
-    36 :         RETURN : Yes
-    37 :     END IF
-    38 : END IF
-    39 : IF : $$UCValid:##UCGrpX2
-    40 :     IF : $$IsLedOfGrp:##pLed:##UCGrpX2
-    41 :         RETURN : Yes
-    42 :     END IF
-    43 : END IF
-    44 : RETURN : No
+    04 : IF : $$UCValid:##UCExclLed1
+    05 :     IF : ##pLed = ##UCExclLed1
+    06 :         RETURN : No
+    07 :     END IF
+    08 : END IF
+    09 : IF : $$UCIsTaxLed:##pLed
+    10 :     RETURN : No
+    11 : END IF
+    12 : IF : $$UCIsRoundLed:##pLed
+    13 :     RETURN : No
+    14 : END IF
+    15 : IF : $$UCValid:##UCLedX1
+    16 :     IF : ##pLed = ##UCLedX1
+    17 :         RETURN : Yes
+    18 :     END IF
+    19 : END IF
+    20 : IF : $$UCValid:##UCLedX2
+    21 :     IF : ##pLed = ##UCLedX2
+    22 :         RETURN : Yes
+    23 :     END IF
+    24 : END IF
+    25 : IF : $$UCValid:##UCGrp1
+    26 :     IF : $$IsLedOfGrp:##pLed:##UCGrp1
+    27 :         RETURN : Yes
+    28 :     END IF
+    29 : END IF
+    30 : IF : $$UCValid:##UCGrp2
+    31 :     IF : $$IsLedOfGrp:##pLed:##UCGrp2
+    32 :         RETURN : Yes
+    33 :     END IF
+    34 : END IF
+    35 : IF : $$UCValid:##UCGrp3
+    36 :     IF : $$IsLedOfGrp:##pLed:##UCGrp3
+    37 :         RETURN : Yes
+    38 :     END IF
+    39 : END IF
+    40 : IF : $$UCValid:##UCGrpX1
+    41 :     IF : $$IsLedOfGrp:##pLed:##UCGrpX1
+    42 :         RETURN : Yes
+    43 :     END IF
+    44 : END IF
+    45 : IF : $$UCValid:##UCGrpX2
+    46 :     IF : $$IsLedOfGrp:##pLed:##UCGrpX2
+    47 :         RETURN : Yes
+    48 :     END IF
+    49 : END IF
+    50 : RETURN : No
 
 
 ;; =====================================================================================
@@ -977,7 +1127,7 @@
 
 [Line: UCF Hd Config]
     Use   : UCF Hd Base
-    Local : Field : UCF Head : Set As : if @@UCIsSalesReg then "Register Groups / Ledgers  (Income side)" else "Register Groups / Ledgers  (Expense side)"
+    Local : Field : UCF Head : Set As : @@UCCfgHead
 
 ;; ---- collections for tables ---------------------------------------------------------
 [Collection: UC Groups]
@@ -1017,7 +1167,6 @@
     Style    : Normal Bold
     Set As   : ##UCToDate
     Modifies : UCToDate
-    Validate : $$Value >= ##UCFromDate
 
 ;; ---- selection ----------------------------------------------------------------------
 [Line: UCF Party Line]
@@ -1137,7 +1286,7 @@
 ;; ---- groups / ledgers ---------------------------------------------------------------
 [Line: UCF Grp1 Line]
     Fields : UCF Prompt, UCF Grp1
-    Local  : Field : UCF Prompt : Set As : if @@UCIsSalesReg then "Sales group" else "Purchase group"
+    Local  : Field : UCF Prompt : Set As : @@UCGrp1Label
 
 [Field: UCF Grp1]
     Use      : UCF Name
@@ -1147,7 +1296,7 @@
 
 [Line: UCF Grp2 Line]
     Fields : UCF Prompt, UCF Grp2
-    Local  : Field : UCF Prompt : Set As : if @@UCIsSalesReg then "Direct Income group" else "Direct Expense group"
+    Local  : Field : UCF Prompt : Set As : @@UCGrp2Label
 
 [Field: UCF Grp2]
     Use      : UCF Name
@@ -1157,7 +1306,7 @@
 
 [Line: UCF Grp3 Line]
     Fields : UCF Prompt, UCF Grp3
-    Local  : Field : UCF Prompt : Set As : if @@UCIsSalesReg then "Indirect Income group" else "Indirect Expense group"
+    Local  : Field : UCF Prompt : Set As : @@UCGrp3Label
 
 [Field: UCF Grp3]
     Use      : UCF Name
