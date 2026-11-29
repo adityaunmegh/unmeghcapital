@@ -2,7 +2,7 @@
 ;;  UC GST SALES & PURCHASE REGISTER
 ;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
 ;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
-;;  Version      : 1.3  (items / services, HSN and ledgers listed on the voucher row)
+;;  Version      : 1.4  (HSN/SAC from masters, ledger list fix, "Ledgers" heading)
 ;;
 ;;  INSTALLATION
 ;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
@@ -505,7 +505,7 @@
 
 [Field: UCIHSN]
     Use    : UCCHSN
-    Set As : $GSTHSNName
+    Set As : @@UCItemLineHSN
     Style  : UC Italic
 
 [Field: UCIQty]
@@ -588,7 +588,7 @@
 [Line: UC Reg Svc Line1]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:1:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:1:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:1:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:1:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:1:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:1:UCFSvcLine
@@ -601,7 +601,7 @@
 [Line: UC Reg Svc Line2]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:2:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:2:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:2:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:2:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:2:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:2:UCFSvcLine
@@ -614,7 +614,7 @@
 [Line: UC Reg Svc Line3]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:3:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:3:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:3:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:3:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:3:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:3:UCFSvcLine
@@ -627,7 +627,7 @@
 [Line: UC Reg Svc Line4]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:4:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:4:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:4:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:4:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:4:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:4:UCFSvcLine
@@ -640,7 +640,7 @@
 [Line: UC Reg Svc Line5]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:5:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:5:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:5:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:5:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:5:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:5:UCFSvcLine
@@ -653,7 +653,7 @@
 [Line: UC Reg Svc Line6]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:6:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:6:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:6:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:6:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:6:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:6:UCFSvcLine
@@ -666,7 +666,7 @@
 [Line: UC Reg Svc Line7]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:7:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:7:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:7:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:7:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:7:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:7:UCFSvcLine
@@ -679,7 +679,7 @@
 [Line: UC Reg Svc Line8]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:8:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:8:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:8:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:8:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:8:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:8:UCFSvcLine
@@ -692,7 +692,7 @@
 [Line: UC Reg Svc Line9]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:9:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:9:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:9:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:9:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:9:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:9:UCFSvcLine
@@ -705,7 +705,7 @@
 [Line: UC Reg Svc Line10]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:10:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:10:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:10:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:10:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:10:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:10:UCFSvcLine
@@ -718,7 +718,7 @@
 [Line: UC Reg Svc Line11]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:11:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:11:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:11:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:11:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:11:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:11:UCFSvcLine
@@ -731,7 +731,7 @@
 [Line: UC Reg Svc Line12]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:12:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:12:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:12:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:12:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:12:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:12:UCFSvcLine
@@ -744,7 +744,7 @@
 [Line: UC Reg Svc Line13]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:13:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:13:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:13:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:13:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:13:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:13:UCFSvcLine
@@ -757,7 +757,7 @@
 [Line: UC Reg Svc Line14]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:14:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:14:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:14:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:14:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:14:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:14:UCFSvcLine
@@ -770,7 +770,7 @@
 [Line: UC Reg Svc Line15]
     Use     : UC Reg Svc Base
     Local   : Field : UCSItem    : Set As : $$FilterValue:@@UCIndLedger:LedgerEntries:15:UCFSvcLine
-    Local   : Field : UCSHSN     : Set As : $$FilterValue:$GSTHSNName:LedgerEntries:15:UCFSvcLine
+    Local   : Field : UCSHSN     : Set As : $$FilterValue:@@UCLedLineHSN:LedgerEntries:15:UCFSvcLine
     Local   : Field : UCSLedger  : Set As : $$FilterValue:$LedgerName:LedgerEntries:15:UCFSvcLine
     Local   : Field : UCSTaxable : Set As : $$FilterValue:@@UCSvcTaxVal:LedgerEntries:15:UCFSvcLine
     Local   : Field : UCSNoGST   : Set As : $$FilterValue:@@UCSvcNoGSTVal:LedgerEntries:15:UCFSvcLine
@@ -1001,9 +1001,15 @@
     UCPeriodText    : "For the period " + @@UCFromText + " to " + @@UCToText
     UCTitleText     : if @@UCIsSalesReg then "Sales Register" else "Purchase Register"
     UCItemHead      : if @@UCIsSalesReg then "Sales Items / Service" else "Purchase Items / Service"
-    UCLedgerHead    : if @@UCIsSalesReg then "Sales Ledger(s)" else "Purchase Ledger(s)"
+    UCLedgerHead    : "Ledgers"
 
     ;; ---- item / service helpers (evaluated on an inventory / ledger entry) ---------
+    UCVchLineHSN    : $GSTHSNName
+    UCVchLineNoHSN  : $$IsEmpty:@@UCVchLineHSN
+    UCItemMstHSN    : $$UCItemHSN:$StockItemName
+    UCLedMstHSN     : $$UCLedHSN:$LedgerName
+    UCItemLineHSN   : if @@UCVchLineNoHSN then @@UCItemMstHSN else @@UCVchLineHSN
+    UCLedLineHSN    : if @@UCVchLineNoHSN then @@UCLedMstHSN else @@UCVchLineHSN
     UCNumQty        : $$Number:$BilledQty
     UCItemUnit      : $BaseUnits:StockItem:$StockItemName
     UCRateNum       : $$Number:$Rate
@@ -1049,8 +1055,8 @@
     UCItemSummary   : @@UCFirstItem + @@UCItemSuffix
     UCSvcSummary    : @@UCFirstSvc + @@UCSvcSuffix
     UCCondItem      : if @@UCHasItems then @@UCItemSummary else @@UCSvcSummary
-    UCFirstItemHSN  : $$CollectionField:$GSTHSNName:1:AllInventoryEntries
-    UCFirstSvcHSN   : $$FilterValue:$GSTHSNName:LedgerEntries:1:UCFSvcLine
+    UCFirstItemHSN  : $$CollectionField:@@UCItemLineHSN:1:AllInventoryEntries
+    UCFirstSvcHSN   : $$FilterValue:@@UCLedLineHSN:LedgerEntries:1:UCFSvcLine
     UCCondHSN       : if @@UCHasItems then @@UCFirstItemHSN else @@UCFirstSvcHSN
     UCFirstQty      : $$CollectionField:@@UCNumQty:1:AllInventoryEntries
     UCFirstUnit     : $$CollectionField:@@UCItemUnit:1:AllInventoryEntries
@@ -1073,107 +1079,107 @@
     ;;      up to 8 items + 8 service lines; "..." is added when there are more
     UCIt1           : $$CollectionField:$StockItemName:1:AllInventoryEntries
     UCSv1           : $$FilterValue:$LedgerName:LedgerEntries:1:UCFSvcLine
-    UCHi1           : $$CollectionField:$GSTHSNName:1:AllInventoryEntries
-    UCHs1           : $$FilterValue:$GSTHSNName:LedgerEntries:1:UCFSvcLine
+    UCHi1           : $$CollectionField:@@UCItemLineHSN:1:AllInventoryEntries
+    UCHs1           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:1:UCFSvcLine
     UCLi1           : $$FilterValue:@@UCInvLed:InventoryEntries:1:UCFRegInv
     UCLl1           : $$FilterValue:$LedgerName:LedgerEntries:1:UCFRegLed
     UCIt2           : $$CollectionField:$StockItemName:2:AllInventoryEntries
     UCSv2           : $$FilterValue:$LedgerName:LedgerEntries:2:UCFSvcLine
-    UCHi2           : $$CollectionField:$GSTHSNName:2:AllInventoryEntries
-    UCHs2           : $$FilterValue:$GSTHSNName:LedgerEntries:2:UCFSvcLine
+    UCHi2           : $$CollectionField:@@UCItemLineHSN:2:AllInventoryEntries
+    UCHs2           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:2:UCFSvcLine
     UCLi2           : $$FilterValue:@@UCInvLed:InventoryEntries:2:UCFRegInv
     UCLl2           : $$FilterValue:$LedgerName:LedgerEntries:2:UCFRegLed
     UCIt3           : $$CollectionField:$StockItemName:3:AllInventoryEntries
     UCSv3           : $$FilterValue:$LedgerName:LedgerEntries:3:UCFSvcLine
-    UCHi3           : $$CollectionField:$GSTHSNName:3:AllInventoryEntries
-    UCHs3           : $$FilterValue:$GSTHSNName:LedgerEntries:3:UCFSvcLine
+    UCHi3           : $$CollectionField:@@UCItemLineHSN:3:AllInventoryEntries
+    UCHs3           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:3:UCFSvcLine
     UCLi3           : $$FilterValue:@@UCInvLed:InventoryEntries:3:UCFRegInv
     UCLl3           : $$FilterValue:$LedgerName:LedgerEntries:3:UCFRegLed
     UCIt4           : $$CollectionField:$StockItemName:4:AllInventoryEntries
     UCSv4           : $$FilterValue:$LedgerName:LedgerEntries:4:UCFSvcLine
-    UCHi4           : $$CollectionField:$GSTHSNName:4:AllInventoryEntries
-    UCHs4           : $$FilterValue:$GSTHSNName:LedgerEntries:4:UCFSvcLine
+    UCHi4           : $$CollectionField:@@UCItemLineHSN:4:AllInventoryEntries
+    UCHs4           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:4:UCFSvcLine
     UCLi4           : $$FilterValue:@@UCInvLed:InventoryEntries:4:UCFRegInv
     UCLl4           : $$FilterValue:$LedgerName:LedgerEntries:4:UCFRegLed
     UCIt5           : $$CollectionField:$StockItemName:5:AllInventoryEntries
     UCSv5           : $$FilterValue:$LedgerName:LedgerEntries:5:UCFSvcLine
-    UCHi5           : $$CollectionField:$GSTHSNName:5:AllInventoryEntries
-    UCHs5           : $$FilterValue:$GSTHSNName:LedgerEntries:5:UCFSvcLine
+    UCHi5           : $$CollectionField:@@UCItemLineHSN:5:AllInventoryEntries
+    UCHs5           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:5:UCFSvcLine
     UCLi5           : $$FilterValue:@@UCInvLed:InventoryEntries:5:UCFRegInv
     UCLl5           : $$FilterValue:$LedgerName:LedgerEntries:5:UCFRegLed
     UCIt6           : $$CollectionField:$StockItemName:6:AllInventoryEntries
     UCSv6           : $$FilterValue:$LedgerName:LedgerEntries:6:UCFSvcLine
-    UCHi6           : $$CollectionField:$GSTHSNName:6:AllInventoryEntries
-    UCHs6           : $$FilterValue:$GSTHSNName:LedgerEntries:6:UCFSvcLine
+    UCHi6           : $$CollectionField:@@UCItemLineHSN:6:AllInventoryEntries
+    UCHs6           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:6:UCFSvcLine
     UCLi6           : $$FilterValue:@@UCInvLed:InventoryEntries:6:UCFRegInv
     UCLl6           : $$FilterValue:$LedgerName:LedgerEntries:6:UCFRegLed
     UCIt7           : $$CollectionField:$StockItemName:7:AllInventoryEntries
     UCSv7           : $$FilterValue:$LedgerName:LedgerEntries:7:UCFSvcLine
-    UCHi7           : $$CollectionField:$GSTHSNName:7:AllInventoryEntries
-    UCHs7           : $$FilterValue:$GSTHSNName:LedgerEntries:7:UCFSvcLine
+    UCHi7           : $$CollectionField:@@UCItemLineHSN:7:AllInventoryEntries
+    UCHs7           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:7:UCFSvcLine
     UCLi7           : $$FilterValue:@@UCInvLed:InventoryEntries:7:UCFRegInv
     UCLl7           : $$FilterValue:$LedgerName:LedgerEntries:7:UCFRegLed
     UCIt8           : $$CollectionField:$StockItemName:8:AllInventoryEntries
     UCSv8           : $$FilterValue:$LedgerName:LedgerEntries:8:UCFSvcLine
-    UCHi8           : $$CollectionField:$GSTHSNName:8:AllInventoryEntries
-    UCHs8           : $$FilterValue:$GSTHSNName:LedgerEntries:8:UCFSvcLine
+    UCHi8           : $$CollectionField:@@UCItemLineHSN:8:AllInventoryEntries
+    UCHs8           : $$FilterValue:@@UCLedLineHSN:LedgerEntries:8:UCFSvcLine
     UCLi8           : $$FilterValue:@@UCInvLed:InventoryEntries:8:UCFRegInv
     UCLl8           : $$FilterValue:$LedgerName:LedgerEntries:8:UCFRegLed
-    UCNL1           : @@UCIt1
-    UCNL2           : $$UCJoin:@@UCNL1:@@UCIt2
-    UCNL3           : $$UCJoin:@@UCNL2:@@UCIt3
-    UCNL4           : $$UCJoin:@@UCNL3:@@UCIt4
-    UCNL5           : $$UCJoin:@@UCNL4:@@UCIt5
-    UCNL6           : $$UCJoin:@@UCNL5:@@UCIt6
-    UCNL7           : $$UCJoin:@@UCNL6:@@UCIt7
-    UCNL8           : $$UCJoin:@@UCNL7:@@UCIt8
-    UCNL9           : $$UCJoin:@@UCNL8:@@UCSv1
-    UCNL10          : $$UCJoin:@@UCNL9:@@UCSv2
-    UCNL11          : $$UCJoin:@@UCNL10:@@UCSv3
-    UCNL12          : $$UCJoin:@@UCNL11:@@UCSv4
-    UCNL13          : $$UCJoin:@@UCNL12:@@UCSv5
-    UCNL14          : $$UCJoin:@@UCNL13:@@UCSv6
-    UCNL15          : $$UCJoin:@@UCNL14:@@UCSv7
-    UCNL16          : $$UCJoin:@@UCNL15:@@UCSv8
-    UCHL1           : @@UCHi1
-    UCHL2           : $$UCJoinU:@@UCHL1:@@UCHi2
-    UCHL3           : $$UCJoinU:@@UCHL2:@@UCHi3
-    UCHL4           : $$UCJoinU:@@UCHL3:@@UCHi4
-    UCHL5           : $$UCJoinU:@@UCHL4:@@UCHi5
-    UCHL6           : $$UCJoinU:@@UCHL5:@@UCHi6
-    UCHL7           : $$UCJoinU:@@UCHL6:@@UCHi7
-    UCHL8           : $$UCJoinU:@@UCHL7:@@UCHi8
-    UCHL9           : $$UCJoinU:@@UCHL8:@@UCHs1
-    UCHL10          : $$UCJoinU:@@UCHL9:@@UCHs2
-    UCHL11          : $$UCJoinU:@@UCHL10:@@UCHs3
-    UCHL12          : $$UCJoinU:@@UCHL11:@@UCHs4
-    UCHL13          : $$UCJoinU:@@UCHL12:@@UCHs5
-    UCHL14          : $$UCJoinU:@@UCHL13:@@UCHs6
-    UCHL15          : $$UCJoinU:@@UCHL14:@@UCHs7
-    UCHL16          : $$UCJoinU:@@UCHL15:@@UCHs8
-    UCLL1           : @@UCLi1
-    UCLL2           : $$UCJoinU:@@UCLL1:@@UCLi2
-    UCLL3           : $$UCJoinU:@@UCLL2:@@UCLi3
-    UCLL4           : $$UCJoinU:@@UCLL3:@@UCLi4
-    UCLL5           : $$UCJoinU:@@UCLL4:@@UCLi5
-    UCLL6           : $$UCJoinU:@@UCLL5:@@UCLi6
-    UCLL7           : $$UCJoinU:@@UCLL6:@@UCLi7
-    UCLL8           : $$UCJoinU:@@UCLL7:@@UCLi8
-    UCLL9           : $$UCJoinU:@@UCLL8:@@UCLl1
-    UCLL10          : $$UCJoinU:@@UCLL9:@@UCLl2
-    UCLL11          : $$UCJoinU:@@UCLL10:@@UCLl3
-    UCLL12          : $$UCJoinU:@@UCLL11:@@UCLl4
-    UCLL13          : $$UCJoinU:@@UCLL12:@@UCLl5
-    UCLL14          : $$UCJoinU:@@UCLL13:@@UCLl6
-    UCLL15          : $$UCJoinU:@@UCLL14:@@UCLl7
-    UCLL16          : $$UCJoinU:@@UCLL15:@@UCLl8
+    UCJItm1           : @@UCIt1
+    UCJItm2           : $$UCJoin:@@UCJItm1:@@UCIt2
+    UCJItm3           : $$UCJoin:@@UCJItm2:@@UCIt3
+    UCJItm4           : $$UCJoin:@@UCJItm3:@@UCIt4
+    UCJItm5           : $$UCJoin:@@UCJItm4:@@UCIt5
+    UCJItm6           : $$UCJoin:@@UCJItm5:@@UCIt6
+    UCJItm7           : $$UCJoin:@@UCJItm6:@@UCIt7
+    UCJItm8           : $$UCJoin:@@UCJItm7:@@UCIt8
+    UCJItm9           : $$UCJoin:@@UCJItm8:@@UCSv1
+    UCJItm10          : $$UCJoin:@@UCJItm9:@@UCSv2
+    UCJItm11          : $$UCJoin:@@UCJItm10:@@UCSv3
+    UCJItm12          : $$UCJoin:@@UCJItm11:@@UCSv4
+    UCJItm13          : $$UCJoin:@@UCJItm12:@@UCSv5
+    UCJItm14          : $$UCJoin:@@UCJItm13:@@UCSv6
+    UCJItm15          : $$UCJoin:@@UCJItm14:@@UCSv7
+    UCJItm16          : $$UCJoin:@@UCJItm15:@@UCSv8
+    UCJHsn1           : @@UCHi1
+    UCJHsn2           : $$UCJoinU:@@UCJHsn1:@@UCHi2
+    UCJHsn3           : $$UCJoinU:@@UCJHsn2:@@UCHi3
+    UCJHsn4           : $$UCJoinU:@@UCJHsn3:@@UCHi4
+    UCJHsn5           : $$UCJoinU:@@UCJHsn4:@@UCHi5
+    UCJHsn6           : $$UCJoinU:@@UCJHsn5:@@UCHi6
+    UCJHsn7           : $$UCJoinU:@@UCJHsn6:@@UCHi7
+    UCJHsn8           : $$UCJoinU:@@UCJHsn7:@@UCHi8
+    UCJHsn9           : $$UCJoinU:@@UCJHsn8:@@UCHs1
+    UCJHsn10          : $$UCJoinU:@@UCJHsn9:@@UCHs2
+    UCJHsn11          : $$UCJoinU:@@UCJHsn10:@@UCHs3
+    UCJHsn12          : $$UCJoinU:@@UCJHsn11:@@UCHs4
+    UCJHsn13          : $$UCJoinU:@@UCJHsn12:@@UCHs5
+    UCJHsn14          : $$UCJoinU:@@UCJHsn13:@@UCHs6
+    UCJHsn15          : $$UCJoinU:@@UCJHsn14:@@UCHs7
+    UCJHsn16          : $$UCJoinU:@@UCJHsn15:@@UCHs8
+    UCJLed1           : @@UCLi1
+    UCJLed2           : $$UCJoinU:@@UCJLed1:@@UCLi2
+    UCJLed3           : $$UCJoinU:@@UCJLed2:@@UCLi3
+    UCJLed4           : $$UCJoinU:@@UCJLed3:@@UCLi4
+    UCJLed5           : $$UCJoinU:@@UCJLed4:@@UCLi5
+    UCJLed6           : $$UCJoinU:@@UCJLed5:@@UCLi6
+    UCJLed7           : $$UCJoinU:@@UCJLed6:@@UCLi7
+    UCJLed8           : $$UCJoinU:@@UCJLed7:@@UCLi8
+    UCJLed9           : $$UCJoinU:@@UCJLed8:@@UCLl1
+    UCJLed10          : $$UCJoinU:@@UCJLed9:@@UCLl2
+    UCJLed11          : $$UCJoinU:@@UCJLed10:@@UCLl3
+    UCJLed12          : $$UCJoinU:@@UCJLed11:@@UCLl4
+    UCJLed13          : $$UCJoinU:@@UCJLed12:@@UCLl5
+    UCJLed14          : $$UCJoinU:@@UCJLed13:@@UCLl6
+    UCJLed15          : $$UCJoinU:@@UCJLed14:@@UCLl7
+    UCJLed16          : $$UCJoinU:@@UCJLed15:@@UCLl8
     UCManyItems     : @@UCItemCount > 8
     UCManySvc       : @@UCSvcCount > 8
     UCManyLines     : @@UCManyItems OR @@UCManySvc
     UCMoreDots      : if @@UCManyLines then " ..." else ""
-    UCItemList      : @@UCNL16 + @@UCMoreDots
-    UCHSNList       : @@UCHL16
-    UCLedgerList    : @@UCLL16 + @@UCMoreDots
+    UCItemList      : @@UCJItm16 + @@UCMoreDots
+    UCHSNList       : @@UCJHsn16
+    UCLedgerList    : @@UCJLed16 + @@UCMoreDots
 
     ;; ---- detailed / condensed switches for voucher-row item columns ----------------
     UCVItemText     : @@UCItemList
@@ -1192,6 +1198,101 @@
 ;; =====================================================================================
 ;;  FUNCTIONS
 ;; =====================================================================================
+
+;; ---- HSN / SAC from masters (latest entry of HSN details; falls back to parent group)
+[Function: UCItemHSN]
+    Parameter : pItem : String
+    Returns   : String
+    Object    : Stock Item : ##pItem
+    Variable  : vN    : Number
+    Variable  : vHSN  : String
+
+    01 : IF : $$IsEmpty:##pItem
+    02 :     RETURN : ""
+    03 : END IF
+    04 : SET : vN : $$NumItems:HSNDetails
+    05 : IF : ##vN > 0
+    06 :     SET : vHSN : $$CollectionField:$HSNCode:##vN:HSNDetails
+    07 : END IF
+    08 : IF : $$IsEmpty:##vHSN
+    09 :     SET : vN : $$NumItems:GSTDetails
+    10 :     IF : ##vN > 0
+    11 :         SET : vHSN : $$CollectionField:$HSNCode:##vN:GSTDetails
+    12 :     END IF
+    13 : END IF
+    14 : IF : $$IsEmpty:##vHSN
+    15 :     SET : vHSN : $$UCStkGrpHSN:$Parent
+    16 : END IF
+    17 : RETURN : ##vHSN
+
+[Function: UCStkGrpHSN]
+    Parameter : pGrp  : String
+    Returns   : String
+    Object    : Stock Group : ##pGrp
+    Variable  : vN    : Number
+    Variable  : vHSN  : String
+
+    01 : IF : $$IsEmpty:##pGrp
+    02 :     RETURN : ""
+    03 : END IF
+    04 : SET : vN : $$NumItems:HSNDetails
+    05 : IF : ##vN > 0
+    06 :     SET : vHSN : $$CollectionField:$HSNCode:##vN:HSNDetails
+    07 : END IF
+    08 : IF : $$IsEmpty:##vHSN
+    09 :     SET : vN : $$NumItems:GSTDetails
+    10 :     IF : ##vN > 0
+    11 :         SET : vHSN : $$CollectionField:$HSNCode:##vN:GSTDetails
+    12 :     END IF
+    13 : END IF
+    14 : RETURN : ##vHSN
+
+[Function: UCLedHSN]
+    Parameter : pLed  : String
+    Returns   : String
+    Object    : Ledger : ##pLed
+    Variable  : vN    : Number
+    Variable  : vHSN  : String
+
+    01 : IF : $$IsEmpty:##pLed
+    02 :     RETURN : ""
+    03 : END IF
+    04 : SET : vN : $$NumItems:HSNDetails
+    05 : IF : ##vN > 0
+    06 :     SET : vHSN : $$CollectionField:$HSNCode:##vN:HSNDetails
+    07 : END IF
+    08 : IF : $$IsEmpty:##vHSN
+    09 :     SET : vN : $$NumItems:GSTDetails
+    10 :     IF : ##vN > 0
+    11 :         SET : vHSN : $$CollectionField:$HSNCode:##vN:GSTDetails
+    12 :     END IF
+    13 : END IF
+    14 : IF : $$IsEmpty:##vHSN
+    15 :     SET : vHSN : $$UCGrpHSN:$Parent
+    16 : END IF
+    17 : RETURN : ##vHSN
+
+[Function: UCGrpHSN]
+    Parameter : pGrp  : String
+    Returns   : String
+    Object    : Group : ##pGrp
+    Variable  : vN    : Number
+    Variable  : vHSN  : String
+
+    01 : IF : $$IsEmpty:##pGrp
+    02 :     RETURN : ""
+    03 : END IF
+    04 : SET : vN : $$NumItems:HSNDetails
+    05 : IF : ##vN > 0
+    06 :     SET : vHSN : $$CollectionField:$HSNCode:##vN:HSNDetails
+    07 : END IF
+    08 : IF : $$IsEmpty:##vHSN
+    09 :     SET : vN : $$NumItems:GSTDetails
+    10 :     IF : ##vN > 0
+    11 :         SET : vHSN : $$CollectionField:$HSNCode:##vN:GSTDetails
+    12 :     END IF
+    13 : END IF
+    14 : RETURN : ##vHSN
 
 ;; Join two text values with ", " (blank values skipped)
 [Function: UCJoin]
