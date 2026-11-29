@@ -2,7 +2,7 @@
 ;;  UC GST SALES & PURCHASE REGISTER
 ;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
 ;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
-;;  Version      : 1.2  (service detail rows show register ledgers only)
+;;  Version      : 1.3  (items / services, HSN and ledgers listed on the voucher row)
 ;;
 ;;  INSTALLATION
 ;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
@@ -118,7 +118,7 @@
 
 [Variable: UCShowDetails]
     Type    : Logical
-    Default : Yes
+    Default : No
 
 [Variable: UCGrp1]
     Type    : String
@@ -171,7 +171,7 @@
     Set      : UCInclNoGST     : Yes
     Set      : UCInclCancelled : No
     Set      : UCInclOptional  : No
-    Set      : UCShowDetails   : Yes
+    Set      : UCShowDetails   : No
     Set      : UCGrpX1         : ""
     Set      : UCGrpX2         : ""
     Set      : UCLedX1         : ""
@@ -281,7 +281,7 @@
 
 [Field: UCCItem]
     Type   : String
-    Width  : 28
+    Width  : 36
 
 [Field: UCCHSN]
     Type   : String
@@ -305,7 +305,7 @@
 
 [Field: UCCLedger]
     Type   : String
-    Width  : 26
+    Width  : 32
 
 [Field: UCCTaxable]
     Type   : Amount
@@ -449,7 +449,7 @@
 
 [Field: UCVLedger]
     Use    : UCCLedger
-    Set As : @@UCCondLedger
+    Set As : @@UCLedgerList
 
 [Field: UCVTaxable]
     Use    : UCCTaxable
@@ -1068,12 +1068,119 @@
     UCOtherTag      : if @@UCOtherCount > 0 then " & others" else ""
     UCCondLedger    : #UCVLedFirst + @@UCOtherTag
 
+
+    ;; ---- single-line lists for the voucher row (items, services, HSN, ledgers) ------
+    ;;      up to 8 items + 8 service lines; "..." is added when there are more
+    UCIt1           : $$CollectionField:$StockItemName:1:AllInventoryEntries
+    UCSv1           : $$FilterValue:$LedgerName:LedgerEntries:1:UCFSvcLine
+    UCHi1           : $$CollectionField:$GSTHSNName:1:AllInventoryEntries
+    UCHs1           : $$FilterValue:$GSTHSNName:LedgerEntries:1:UCFSvcLine
+    UCLi1           : $$FilterValue:@@UCInvLed:InventoryEntries:1:UCFRegInv
+    UCLl1           : $$FilterValue:$LedgerName:LedgerEntries:1:UCFRegLed
+    UCIt2           : $$CollectionField:$StockItemName:2:AllInventoryEntries
+    UCSv2           : $$FilterValue:$LedgerName:LedgerEntries:2:UCFSvcLine
+    UCHi2           : $$CollectionField:$GSTHSNName:2:AllInventoryEntries
+    UCHs2           : $$FilterValue:$GSTHSNName:LedgerEntries:2:UCFSvcLine
+    UCLi2           : $$FilterValue:@@UCInvLed:InventoryEntries:2:UCFRegInv
+    UCLl2           : $$FilterValue:$LedgerName:LedgerEntries:2:UCFRegLed
+    UCIt3           : $$CollectionField:$StockItemName:3:AllInventoryEntries
+    UCSv3           : $$FilterValue:$LedgerName:LedgerEntries:3:UCFSvcLine
+    UCHi3           : $$CollectionField:$GSTHSNName:3:AllInventoryEntries
+    UCHs3           : $$FilterValue:$GSTHSNName:LedgerEntries:3:UCFSvcLine
+    UCLi3           : $$FilterValue:@@UCInvLed:InventoryEntries:3:UCFRegInv
+    UCLl3           : $$FilterValue:$LedgerName:LedgerEntries:3:UCFRegLed
+    UCIt4           : $$CollectionField:$StockItemName:4:AllInventoryEntries
+    UCSv4           : $$FilterValue:$LedgerName:LedgerEntries:4:UCFSvcLine
+    UCHi4           : $$CollectionField:$GSTHSNName:4:AllInventoryEntries
+    UCHs4           : $$FilterValue:$GSTHSNName:LedgerEntries:4:UCFSvcLine
+    UCLi4           : $$FilterValue:@@UCInvLed:InventoryEntries:4:UCFRegInv
+    UCLl4           : $$FilterValue:$LedgerName:LedgerEntries:4:UCFRegLed
+    UCIt5           : $$CollectionField:$StockItemName:5:AllInventoryEntries
+    UCSv5           : $$FilterValue:$LedgerName:LedgerEntries:5:UCFSvcLine
+    UCHi5           : $$CollectionField:$GSTHSNName:5:AllInventoryEntries
+    UCHs5           : $$FilterValue:$GSTHSNName:LedgerEntries:5:UCFSvcLine
+    UCLi5           : $$FilterValue:@@UCInvLed:InventoryEntries:5:UCFRegInv
+    UCLl5           : $$FilterValue:$LedgerName:LedgerEntries:5:UCFRegLed
+    UCIt6           : $$CollectionField:$StockItemName:6:AllInventoryEntries
+    UCSv6           : $$FilterValue:$LedgerName:LedgerEntries:6:UCFSvcLine
+    UCHi6           : $$CollectionField:$GSTHSNName:6:AllInventoryEntries
+    UCHs6           : $$FilterValue:$GSTHSNName:LedgerEntries:6:UCFSvcLine
+    UCLi6           : $$FilterValue:@@UCInvLed:InventoryEntries:6:UCFRegInv
+    UCLl6           : $$FilterValue:$LedgerName:LedgerEntries:6:UCFRegLed
+    UCIt7           : $$CollectionField:$StockItemName:7:AllInventoryEntries
+    UCSv7           : $$FilterValue:$LedgerName:LedgerEntries:7:UCFSvcLine
+    UCHi7           : $$CollectionField:$GSTHSNName:7:AllInventoryEntries
+    UCHs7           : $$FilterValue:$GSTHSNName:LedgerEntries:7:UCFSvcLine
+    UCLi7           : $$FilterValue:@@UCInvLed:InventoryEntries:7:UCFRegInv
+    UCLl7           : $$FilterValue:$LedgerName:LedgerEntries:7:UCFRegLed
+    UCIt8           : $$CollectionField:$StockItemName:8:AllInventoryEntries
+    UCSv8           : $$FilterValue:$LedgerName:LedgerEntries:8:UCFSvcLine
+    UCHi8           : $$CollectionField:$GSTHSNName:8:AllInventoryEntries
+    UCHs8           : $$FilterValue:$GSTHSNName:LedgerEntries:8:UCFSvcLine
+    UCLi8           : $$FilterValue:@@UCInvLed:InventoryEntries:8:UCFRegInv
+    UCLl8           : $$FilterValue:$LedgerName:LedgerEntries:8:UCFRegLed
+    UCNL1           : @@UCIt1
+    UCNL2           : $$UCJoin:@@UCNL1:@@UCIt2
+    UCNL3           : $$UCJoin:@@UCNL2:@@UCIt3
+    UCNL4           : $$UCJoin:@@UCNL3:@@UCIt4
+    UCNL5           : $$UCJoin:@@UCNL4:@@UCIt5
+    UCNL6           : $$UCJoin:@@UCNL5:@@UCIt6
+    UCNL7           : $$UCJoin:@@UCNL6:@@UCIt7
+    UCNL8           : $$UCJoin:@@UCNL7:@@UCIt8
+    UCNL9           : $$UCJoin:@@UCNL8:@@UCSv1
+    UCNL10          : $$UCJoin:@@UCNL9:@@UCSv2
+    UCNL11          : $$UCJoin:@@UCNL10:@@UCSv3
+    UCNL12          : $$UCJoin:@@UCNL11:@@UCSv4
+    UCNL13          : $$UCJoin:@@UCNL12:@@UCSv5
+    UCNL14          : $$UCJoin:@@UCNL13:@@UCSv6
+    UCNL15          : $$UCJoin:@@UCNL14:@@UCSv7
+    UCNL16          : $$UCJoin:@@UCNL15:@@UCSv8
+    UCHL1           : @@UCHi1
+    UCHL2           : $$UCJoinU:@@UCHL1:@@UCHi2
+    UCHL3           : $$UCJoinU:@@UCHL2:@@UCHi3
+    UCHL4           : $$UCJoinU:@@UCHL3:@@UCHi4
+    UCHL5           : $$UCJoinU:@@UCHL4:@@UCHi5
+    UCHL6           : $$UCJoinU:@@UCHL5:@@UCHi6
+    UCHL7           : $$UCJoinU:@@UCHL6:@@UCHi7
+    UCHL8           : $$UCJoinU:@@UCHL7:@@UCHi8
+    UCHL9           : $$UCJoinU:@@UCHL8:@@UCHs1
+    UCHL10          : $$UCJoinU:@@UCHL9:@@UCHs2
+    UCHL11          : $$UCJoinU:@@UCHL10:@@UCHs3
+    UCHL12          : $$UCJoinU:@@UCHL11:@@UCHs4
+    UCHL13          : $$UCJoinU:@@UCHL12:@@UCHs5
+    UCHL14          : $$UCJoinU:@@UCHL13:@@UCHs6
+    UCHL15          : $$UCJoinU:@@UCHL14:@@UCHs7
+    UCHL16          : $$UCJoinU:@@UCHL15:@@UCHs8
+    UCLL1           : @@UCLi1
+    UCLL2           : $$UCJoinU:@@UCLL1:@@UCLi2
+    UCLL3           : $$UCJoinU:@@UCLL2:@@UCLi3
+    UCLL4           : $$UCJoinU:@@UCLL3:@@UCLi4
+    UCLL5           : $$UCJoinU:@@UCLL4:@@UCLi5
+    UCLL6           : $$UCJoinU:@@UCLL5:@@UCLi6
+    UCLL7           : $$UCJoinU:@@UCLL6:@@UCLi7
+    UCLL8           : $$UCJoinU:@@UCLL7:@@UCLi8
+    UCLL9           : $$UCJoinU:@@UCLL8:@@UCLl1
+    UCLL10          : $$UCJoinU:@@UCLL9:@@UCLl2
+    UCLL11          : $$UCJoinU:@@UCLL10:@@UCLl3
+    UCLL12          : $$UCJoinU:@@UCLL11:@@UCLl4
+    UCLL13          : $$UCJoinU:@@UCLL12:@@UCLl5
+    UCLL14          : $$UCJoinU:@@UCLL13:@@UCLl6
+    UCLL15          : $$UCJoinU:@@UCLL14:@@UCLl7
+    UCLL16          : $$UCJoinU:@@UCLL15:@@UCLl8
+    UCManyItems     : @@UCItemCount > 8
+    UCManySvc       : @@UCSvcCount > 8
+    UCManyLines     : @@UCManyItems OR @@UCManySvc
+    UCMoreDots      : if @@UCManyLines then " ..." else ""
+    UCItemList      : @@UCNL16 + @@UCMoreDots
+    UCHSNList       : @@UCHL16
+    UCLedgerList    : @@UCLL16 + @@UCMoreDots
+
     ;; ---- detailed / condensed switches for voucher-row item columns ----------------
-    UCVItemText     : if ##UCShowDetails then "" else @@UCCondItem
-    UCVHSNText      : if ##UCShowDetails then "" else @@UCCondHSN
-    UCVQtyVal       : if ##UCShowDetails then 0 else @@UCCondQty
-    UCVUnitText     : if ##UCShowDetails then "" else @@UCCondUnit
-    UCVRateVal      : if ##UCShowDetails then 0 else @@UCCondRate
+    UCVItemText     : @@UCItemList
+    UCVHSNText      : @@UCHSNList
+    UCVQtyVal       : @@UCCondQty
+    UCVUnitText     : @@UCCondUnit
+    UCVRateVal      : @@UCCondRate
 
     ;; ---- configuration screen labels ----------------------------------------------
     UCCfgHead       : if @@UCIsSalesReg then "Register Groups / Ledgers  (Income side)" else "Register Groups / Ledgers  (Expense side)"
@@ -1085,6 +1192,37 @@
 ;; =====================================================================================
 ;;  FUNCTIONS
 ;; =====================================================================================
+
+;; Join two text values with ", " (blank values skipped)
+[Function: UCJoin]
+    Parameter : pList : String
+    Parameter : pItem : String
+    Returns   : String
+
+    01 : IF : $$IsEmpty:##pItem
+    02 :     RETURN : ##pList
+    03 : END IF
+    04 : IF : $$IsEmpty:##pList
+    05 :     RETURN : ##pItem
+    06 : END IF
+    07 : RETURN : ##pList + ", " + ##pItem
+
+;; Same as UCJoin but skips a value already present in the list
+[Function: UCJoinU]
+    Parameter : pList : String
+    Parameter : pItem : String
+    Returns   : String
+
+    01 : IF : $$IsEmpty:##pItem
+    02 :     RETURN : ##pList
+    03 : END IF
+    04 : IF : $$IsEmpty:##pList
+    05 :     RETURN : ##pItem
+    06 : END IF
+    07 : IF : ##pList Contains ##pItem
+    08 :     RETURN : ##pList
+    09 : END IF
+    10 : RETURN : ##pList + ", " + ##pItem
 
 ;; Yes when a selection variable holds a real value (not blank / End of List)
 [Function: UCValid]
