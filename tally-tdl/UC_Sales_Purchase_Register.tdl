@@ -2,7 +2,7 @@
 ;;  UC GST SALES & PURCHASE REGISTER
 ;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
 ;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
-;;  Version      : 2.1  (F4 GST filter: GST / Non GST / Both)
+;;  Version      : 2.2  (all columns centred except Party and Items)
 ;;
 ;;  INSTALLATION
 ;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
@@ -267,17 +267,20 @@
     Width  : 10
     Format : "Short Date"
     Border : Thin Left Right
+    Align  : Centre
 
 [Field: UCCVchNo]
     Type   : String
     Width  : 15
     Border : Thin Right
+    Align  : Centre
 
 [Field: UCCSupInv]
     Type      : String
     Width     : 14
     Invisible : @@UCIsSalesReg
     Border : Thin Right
+    Align  : Centre
 
 [Field: UCCSupDate]
     Type      : Date
@@ -285,106 +288,113 @@
     Format    : "Short Date"
     Invisible : @@UCIsSalesReg
     Border : Thin Right
+    Align  : Centre
 
 [Field: UCCGSTIN]
     Type   : String
     Width  : 16
     Border : Thin Right
+    Align  : Centre
 
 [Field: UCCParty]
     Type   : String
     Width  : 28
     Border : Thin Right
+    Align  : Left
 
 [Field: UCCItem]
     Type   : String
     Width  : 30
     Border : Thin Right
+    Align  : Left
 
 [Field: UCCHSN]
     Type   : String
     Width  : 9
     Border : Thin Right
+    Align  : Centre
 
 [Field: UCCQty]
     Type   : Number
     Width  : 9
     Format : "NoZero, Decimals:3"
-    Align  : Right
     Border : Thin Right
+    Align  : Centre
 
 [Field: UCCUnit]
     Type   : String
     Width  : 5
     Border : Thin Right
+    Align  : Centre
 
 [Field: UCCRate]
     Type   : Number
     Width  : 10
     Format : "NoZero, Decimals:2"
-    Align  : Right
     Border : Thin Right
+    Align  : Centre
 
 [Field: UCCLedger]
     Type   : String
     Width  : 26
     Border : Thin Right
+    Align  : Centre
 
 [Field: UCCTaxable]
     Type   : Amount
     Width  : 14
     Format : "NoZero"
     Border : Thin Right
-    Align  : Right
+    Align  : Centre
 
 [Field: UCCNoGST]
     Type   : Amount
     Width  : 13
     Format : "NoZero"
     Border : Thin Right
-    Align  : Right
+    Align  : Centre
 
 [Field: UCCGSTRate]
     Type   : Number
     Width  : 6
     Format : "NoZero, Decimals:2"
-    Align  : Right
     Border : Thin Right
+    Align  : Centre
 
 [Field: UCCCGST]
     Type   : Amount
     Width  : 12
     Format : "NoZero"
     Border : Thin Right
-    Align  : Right
+    Align  : Centre
 
 [Field: UCCSGST]
     Type   : Amount
     Width  : 12
     Format : "NoZero"
     Border : Thin Right
-    Align  : Right
+    Align  : Centre
 
 [Field: UCCIGST]
     Type   : Amount
     Width  : 12
     Format : "NoZero"
     Border : Thin Right
-    Align  : Right
+    Align  : Centre
 
 [Field: UCCRound]
     Type   : Amount
     Width  : 8
     Format : "NoZero"
     Border : Thin Right
-    Align  : Right
+    Align  : Centre
 
 [Field: UCCInvValue]
     Type   : Amount
     Width  : 14
     Format : "NoZero"
     Border : Thin Right
-    Align  : Right
+    Align  : Centre
 
 
 ;; -------------------------------------------------------------------------------------
