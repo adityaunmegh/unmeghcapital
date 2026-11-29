@@ -2,7 +2,7 @@
 ;;  UC GST SALES & PURCHASE REGISTER
 ;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
 ;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
-;;  Version      : 1.7  (purchase sign fix, GST ledger fallback)
+;;  Version      : 1.8  (purchase amounts negated by subtraction)
 ;;
 ;;  INSTALLATION
 ;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
@@ -899,9 +899,6 @@
 
     ;; ---- voucher class -------------------------------------------------------------
     UCIsSalesReg    : ##UCRegType = "Sales"
-    UCMinusOne      : 0 - 1
-    UCSign          : if @@UCIsSalesReg then 1 else @@UCMinusOne
-    UCNegSign       : if @@UCIsSalesReg then @@UCMinusOne else 1
     UCIsSalesType   : $$IsSales:$VoucherTypeName
     UCIsPurcType    : $$IsPurchase:$VoucherTypeName
     UCIsPrimaryType : if @@UCIsSalesReg then @@UCIsSalesType else @@UCIsPurcType
@@ -983,15 +980,24 @@
     UCRawNoGST      : @@UCRawIncome - @@UCRawTaxable
 
     ;; ---- displayed voucher values (register sign) ----------------------------------
-    UCVTaxable      : @@UCSign * @@UCRawTaxable
-    UCVNoGST        : @@UCSign * @@UCRawNoGST
-    UCVCGST         : @@UCSign * @@UCRawCGST
-    UCVSGST         : @@UCSign * @@UCRawSGST
-    UCVIGST         : @@UCSign * @@UCRawIGST
-    UCVRound        : @@UCSign * @@UCRawRound
+    ;; Purchase side is shown as Debit = positive. Amounts are negated by subtraction
+    ;; (x - x - x = -x) because multiplying a Tally amount by -1 does not flip its sign.
+    UCNegTaxable    : @@UCRawTaxable - @@UCRawTaxable - @@UCRawTaxable
+    UCNegNoGST      : @@UCRawNoGST - @@UCRawNoGST - @@UCRawNoGST
+    UCNegCGST       : @@UCRawCGST - @@UCRawCGST - @@UCRawCGST
+    UCNegSGST       : @@UCRawSGST - @@UCRawSGST - @@UCRawSGST
+    UCNegIGST       : @@UCRawIGST - @@UCRawIGST - @@UCRawIGST
+    UCNegRound      : @@UCRawRound - @@UCRawRound - @@UCRawRound
+    UCNegParty      : @@UCPartyAmt - @@UCPartyAmt - @@UCPartyAmt
+    UCVTaxable      : if @@UCIsSalesReg then @@UCRawTaxable else @@UCNegTaxable
+    UCVNoGST        : if @@UCIsSalesReg then @@UCRawNoGST else @@UCNegNoGST
+    UCVCGST         : if @@UCIsSalesReg then @@UCRawCGST else @@UCNegCGST
+    UCVSGST         : if @@UCIsSalesReg then @@UCRawSGST else @@UCNegSGST
+    UCVIGST         : if @@UCIsSalesReg then @@UCRawIGST else @@UCNegIGST
+    UCVRound        : if @@UCIsSalesReg then @@UCRawRound else @@UCNegRound
     UCVTaxAll       : @@UCVCGST + @@UCVSGST + @@UCVIGST
     UCVCompSum      : @@UCVTaxable + @@UCVNoGST + @@UCVTaxAll + @@UCVRound
-    UCPartyVal      : @@UCNegSign * @@UCPartyAmt
+    UCPartyVal      : if @@UCIsSalesReg then @@UCNegParty else @@UCPartyAmt
     UCVInvValue     : if @@UCPartyAmt = 0 then @@UCVCompSum else @@UCPartyVal
     UCNTaxable      : $$Number:@@UCVTaxable
     UCNTaxAll       : $$Number:@@UCVTaxAll
@@ -1053,7 +1059,8 @@
     UCLineCGSTRate  : $$Number:@@UCLineCGSTRaw
     UCLineCGSTx2    : @@UCLineCGSTRate * 2
     UCLineRate      : if @@UCLineIGSTRate > 0 then @@UCLineIGSTRate else @@UCLineCGSTx2
-    UCLineSignedAmt : @@UCSign * $Amount
+    UCLineNegAmt    : $Amount - $Amount - $Amount
+    UCLineSignedAmt : if @@UCIsSalesReg then $Amount else @@UCLineNegAmt
     UCItemIsTaxable : #UCVHasGST AND NOT @@UCLineNoGSTTax
     UCSvcIsTaxable  : #UCVHasGST AND NOT @@UCSvcNoGST
     UCItemTaxVal    : if @@UCItemIsTaxable then @@UCLineSignedAmt else 0
