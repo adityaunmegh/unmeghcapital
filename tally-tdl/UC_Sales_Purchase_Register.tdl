@@ -2,7 +2,7 @@
 ;;  UC GST SALES & PURCHASE REGISTER
 ;;  Target       : TallyPrime 7.2 (also loads on TallyPrime 3.x - 7.x)
 ;;  File         : UC_Sales_Purchase_Register.tdl   (single file, no dependencies)
-;;  Version      : 1.6  (amount columns right-aligned and fitted)
+;;  Version      : 1.7  (purchase sign fix, GST ledger fallback)
 ;;
 ;;  INSTALLATION
 ;;    1. Copy this file to any folder on the Tally machine (e.g. C:\TallyPrime\TDL\).
@@ -899,8 +899,9 @@
 
     ;; ---- voucher class -------------------------------------------------------------
     UCIsSalesReg    : ##UCRegType = "Sales"
-    UCSign          : if @@UCIsSalesReg then 1 else -1
-    UCNegSign       : if @@UCIsSalesReg then -1 else 1
+    UCMinusOne      : 0 - 1
+    UCSign          : if @@UCIsSalesReg then 1 else @@UCMinusOne
+    UCNegSign       : if @@UCIsSalesReg then @@UCMinusOne else 1
     UCIsSalesType   : $$IsSales:$VoucherTypeName
     UCIsPurcType    : $$IsPurchase:$VoucherTypeName
     UCIsPrimaryType : if @@UCIsSalesReg then @@UCIsSalesType else @@UCIsPurcType
@@ -1377,7 +1378,16 @@
     02 :     RETURN : No
     03 : END IF
     04 : SET : vType : $TaxType:Ledger:##pLed
-    05 : RETURN : ##vType = "GST"
+    05 : IF : ##vType = "GST"
+    06 :     RETURN : Yes
+    07 : END IF
+    ;; fallback: ledger under Duties & Taxes whose name mentions GST (type not set as GST)
+    08 : IF : ##pLed Contains "GST"
+    09 :     IF : $$IsLedOfGrp:##pLed:"Duties & Taxes"
+    10 :         RETURN : Yes
+    11 :     END IF
+    12 : END IF
+    13 : RETURN : No
 
 ;; Returns "C" (CGST), "S" (SGST/UTGST), "I" (IGST), "X" (other GST e.g. Cess), "" (not GST)
 [Function: UCGSTHead]
