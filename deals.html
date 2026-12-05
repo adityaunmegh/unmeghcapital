@@ -13,7 +13,9 @@
       .deals { position: relative; overflow: hidden; overflow: clip; padding-block: clamp(10px, 1vw, 18px) clamp(40px, 5vw, 72px); }
       .deals::before { position: absolute; z-index: -1; right: -18vw; bottom: -30vw; width: 70vw; height: 52vw; border: 1px solid rgba(196,18,25,.1); border-radius: 50%; content: ""; background: radial-gradient(circle at 30% 30%, rgba(196,18,25,.05), transparent 60%); }
       .deals__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(36px, 7vw, 120px); align-items: start; }
-      .deals__intro { padding-top: clamp(24px, 3vw, 56px); }
+      .deals__intro { position: relative; isolation: isolate; align-self: stretch; overflow: hidden; padding: clamp(24px, 3vw, 44px); border: 1px solid var(--line); border-radius: 28px; background: var(--surface, #fff); box-shadow: var(--shadow-soft, 0 24px 60px rgba(20,32,51,.08)); }
+      .deals__arcs { position: absolute; z-index: -1; right: -100px; bottom: -94px; width: 390px; fill: none; stroke: var(--accent); stroke-width: 1px; opacity: .2; pointer-events: none; }
+      .deals__intro::after { position: absolute; z-index: -1; right: -45px; bottom: -45px; width: 190px; height: 190px; border: 1px solid var(--accent); border-radius: 50%; content: ""; opacity: .45; pointer-events: none; }
       .deals__intro .eyebrow { margin-bottom: 14px; color: var(--accent-dark); font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
       .deals__intro h1 { margin: 0 0 30px; color: var(--text); font-size: clamp(1.7rem, 1.3rem + 1.6vw, 2.6rem); font-weight: 800; line-height: 1.05; letter-spacing: -.06em; text-transform: uppercase; }
       .deals__intro h1 span { color: var(--accent); }
@@ -49,8 +51,8 @@
       .deal-form .deal-note { margin: 12px 0 0; line-height: 1.3; color: var(--muted); font-size: .68rem; text-align: center; }
       .deal-message { margin: 16px 0 0; padding: 14px 16px; border-radius: 10px; color: var(--text); background: rgba(196,18,25,.06); font-size: .84rem; line-height: 1.55; }
       .deal-message:empty { display: none; }
-      @media (max-width: 1023px) { .deals__grid { grid-template-columns: 1fr; } .deals__intro { padding-top: 0; } }
-      @media (max-width: 767px) { .deal-form fieldset { grid-template-columns: 1fr; } .deal-form input { font-size: 16px; } .deals { padding-top: 24px; } }
+      @media (max-width: 1023px) { .deals__grid { grid-template-columns: 1fr; } .deals { padding-top: 112px; } }
+      @media (max-width: 767px) { .deal-form fieldset { grid-template-columns: 1fr; } .deal-form input { font-size: 16px; } }
 
       .uc-legal-footer { border-top:1px solid #e3e6ea; background:#f6f7f9; padding:32px 20px; font-family:Arial, Helvetica, sans-serif; color:#5b6573; font-size:13px; line-height:1.6; }
       .uc-legal-inner { max-width:1180px; margin:0 auto; text-align:center; }
@@ -87,6 +89,7 @@
       <section class="deals" aria-labelledby="deals-title">
         <div class="shell deals__grid">
           <div class="deals__intro">
+            <svg class="deals__arcs" viewBox="0 0 400 400" aria-hidden="true"><path d="M52 300A180 180 0 1 1 349 115M88 300A145 145 0 1 1 333 140M125 300A110 110 0 1 1 317 165" /></svg>
             <p class="eyebrow">UNMEGH CAPITAL</p>
             <h1 id="deals-title">Deals of Companies<span>.</span></h1>
             <p>Share the details of a company you wish to sell, or the investment criteria for a business you wish to acquire. Our advisory team will review your enquiry confidentially.</p>
