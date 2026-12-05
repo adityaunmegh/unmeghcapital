@@ -676,6 +676,7 @@ body.motion-site {
   color: var(--logo);
   font-size: 35px;
   font-weight: 800;
+  line-height: 1;
   letter-spacing: -.045em;
 }
 /* .wordmark span { width: 6px; height: 6px; margin: 0 3px; border-radius: 2px; background: var(--accent); }*/
@@ -1254,6 +1255,6 @@ body.motion-site {
 @media (max-width: 1023px) { .motion-nav { justify-content: flex-start; padding-top: 76px; } }
 
 /* Menu links: land section titles just below the fixed header */
-html { scroll-padding-top: 24px; }
+html { scroll-padding-top: 0; }
 @media (max-width: 1023px) { html { scroll-padding-top: 50px; } }
 @media (max-width: 700px) { html { scroll-padding-top: 52px; } }
