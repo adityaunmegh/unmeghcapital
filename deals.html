@@ -45,7 +45,7 @@
       .deal-consent label { display: flex; align-items: flex-start; gap: 10px; margin: 0; color: var(--muted); font-size: .76rem; font-weight: 600; line-height: 1.5; cursor: pointer; }
       .deal-consent input[type="checkbox"] { flex: 0 0 auto; width: 18px; min-height: 0; height: 18px; margin: 2px 0 0; padding: 0; accent-color: var(--accent); }
       .deal-consent a { color: var(--text); text-decoration: underline; text-transform: none; }
-      .deal-submit { display: flex; width: fit-content; min-width: 220px; min-height: 48px; margin: 22px auto 0; padding: 0 32px; border: 0; border-radius: 10px; font: inherit; font-size: .98rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+      .deal-submit { display: flex; width: fit-content; min-height: 46px; margin: 22px auto 0; padding: 0 24px; letter-spacing: .06em; border: 0; border-radius: 10px; font: inherit; font-size: .98rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
       .deal-note { margin: 10px 0 0; color: var(--muted); font-size: .68rem; text-align: center; }
       .deal-message { margin: 16px 0 0; padding: 14px 16px; border-radius: 10px; color: var(--text); background: rgba(196,18,25,.06); font-size: .84rem; line-height: 1.55; }
       .deal-message:empty { display: none; }
@@ -126,7 +126,7 @@
 
               <div class="deal-consent"><label for="d-consent"><input id="d-consent" name="consent" type="checkbox" required /><span>I agree that Unmegh Capital may use the details I have entered only to respond to this enquiry and discuss its services with me. I have read the <a href="privacy-notice.html">Privacy Notice</a>.</span></label><p class="form-error" id="e-d-consent"></p></div>
 
-              <button class="button button--primary deal-submit" type="submit">Submit deal enquiry <b aria-hidden="true">&rarr;</b></button>
+              <button class="button button--primary deal-submit" type="submit">SUBMIT DEAL <b aria-hidden="true">&rarr;</b></button>
               <p class="deal-note">Fields marked with * are required. Your information is handled confidentially.</p>
               <p class="deal-message" id="deal-message" role="status" aria-live="polite"></p>
             </form>
