@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Client login for UNMEGH CAPITAL." />
+    <meta name="robots" content="noindex" />
+    <title>Client Login | UNMEGH CAPITAL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+      .deals { position: relative; overflow: hidden; overflow: clip; padding-block: clamp(10px, 1vw, 18px) clamp(40px, 5vw, 72px); }
+      .deals::before { position: absolute; z-index: -1; right: -18vw; bottom: -30vw; width: 70vw; height: 52vw; border: 1px solid rgba(196,18,25,.1); border-radius: 50%; content: ""; background: radial-gradient(circle at 30% 30%, rgba(196,18,25,.05), transparent 60%); }
+      .deals__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(36px, 7vw, 120px); align-items: start; }
+      .deals__intro { position: relative; isolation: isolate; align-self: stretch; overflow: hidden; padding: clamp(24px, 3vw, 44px); border: 1px solid var(--line); border-radius: 28px; background: var(--surface, #fff); box-shadow: var(--shadow-soft, 0 24px 60px rgba(20,32,51,.08)); }
+      .deals__arcs { position: absolute; z-index: -1; right: -100px; bottom: -94px; width: 390px; fill: none; stroke: var(--accent); stroke-width: 1px; opacity: .2; pointer-events: none; }
+      .deals__intro::after { position: absolute; z-index: -1; right: -45px; bottom: -45px; width: 190px; height: 190px; border: 1px solid var(--accent); border-radius: 50%; content: ""; opacity: .45; pointer-events: none; }
+      .deals__intro .eyebrow { margin-bottom: 14px; color: var(--accent-dark); font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .deals__intro h1 { margin: 0 0 30px; color: var(--text); font-size: clamp(1.7rem, 1.3rem + 1.6vw, 2.6rem); font-weight: 800; line-height: 1.05; letter-spacing: -.06em; text-transform: uppercase; }
+      .deals__intro h1 span { color: var(--accent); }
+      .deals__intro > p:not(.eyebrow) { max-width: 46ch; margin: 0 0 34px; color: var(--muted); font-size: clamp(1rem, .95rem + .25vw, 1.15rem); line-height: 1.7; }
+      .deals__points { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+      .deals__points li { display: flex; align-items: center; gap: 14px; color: var(--text); font-size: .95rem; font-weight: 700; }
+      .deals__points b { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; color: var(--accent-dark); background: rgba(196,18,25,.1); font-size: .66rem; font-weight: 800; }
+      .deal-card { padding: clamp(18px, 1.5vw, 24px) clamp(20px, 2.4vw, 32px); border: 1px solid var(--line); border-radius: 28px; background: rgba(255,255,255,.92); box-shadow: 0 24px 60px rgba(20,32,51,.08); }
+      .deal-card .eyebrow { margin: 0 0 2px; line-height: 1.2; color: var(--accent-dark); font-size: clamp(1.05rem, .95rem + .4vw, 1.3rem); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .deal-card h2 { margin: 0 0 10px; color: var(--text); font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.25rem); font-weight: 800; line-height: 1.15; letter-spacing: -.04em; }
+      .deal-card__lead { margin: 0 0 10px; color: var(--muted); font-size: .9rem; }
+      .deal-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 12px; padding: 3px; border: 1px solid var(--line); border-radius: 14px; background: #f1f3f6; }
+      .deal-tabs button { min-height: 36px; border: 0; border-radius: 10px; color: var(--muted); background: transparent; font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; transition: color .25s ease, background .25s ease, box-shadow .25s ease; }
+      .deal-tabs button:hover { color: var(--text); }
+      .deal-tabs button[aria-selected="true"] { color: #fff; background: var(--accent-gradient); box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(196,18,25,.55), 0 8px 18px rgba(168,12,20,.22); }
+      .deal-form fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 0; padding: 0; border: 0; }
+      .deal-form fieldset[hidden] { display: none; }
+      .deal-form .full { grid-column: 1 / -1; }
+      .deal-form label { display: block; margin-bottom: 4px; color: var(--text); font-size: .76rem; font-weight: 800; letter-spacing: .02em; }
+      .deal-form label i { color: var(--accent); font-style: normal; }
+      .deal-form input { width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid rgba(20,32,51,.16); border-radius: 10px; color: var(--text); background: #fff; font: inherit; font-size: .92rem; outline: 0; transition: border-color .2s ease, box-shadow .2s ease; }
+      .deal-form input::placeholder { color: #9aa4b2; }
+      .deal-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(196,18,25,.12); }
+      .deal-form input[aria-invalid="true"] { border-color: var(--accent); }
+      .deal-form label small { display: inline; margin-left: 4px; color: var(--muted); font-size: .7rem; font-weight: 600; letter-spacing: 0; }
+      .deal-form .form-error { min-height: 0; margin: 5px 0 0; color: var(--accent); font-size: .72rem; font-weight: 700; }
+      .deal-form .form-error:empty { display: none; }
+      .deal-consent { margin-top: 10px; }
+      .deal-consent label { display: flex; align-items: flex-start; gap: 10px; margin: 0; color: var(--muted); font-size: .74rem; font-weight: 600; line-height: 1.45; cursor: pointer; }
+      .deal-consent input[type="checkbox"] { flex: 0 0 auto; width: 18px; min-height: 0; height: 18px; margin: 2px 0 0; padding: 0; accent-color: var(--accent); }
+      .deal-consent a { color: var(--text); text-decoration: underline; text-transform: none; }
+      .deal-submit { display: flex; width: fit-content; min-height: 38px; margin: 12px auto 0; padding: 0 18px; letter-spacing: .06em; border: 0; border-radius: 9px; font: inherit; font-size: .86rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+      .deal-form .deal-note { margin: 12px 0 0; line-height: 1.3; color: var(--muted); font-size: .68rem; text-align: center; }
+      .deal-message { margin: 16px 0 0; padding: 14px 16px; border-radius: 10px; color: var(--text); background: rgba(196,18,25,.06); font-size: .84rem; line-height: 1.55; }
+      .deal-message:empty { display: none; }
+      @media (max-width: 1023px) { .deals__grid { grid-template-columns: 1fr; } .deals { padding-top: 112px; } }
+      @media (max-width: 767px) { .deal-form fieldset { grid-template-columns: 1fr; } .deal-form input { font-size: 16px; } }
+
+      .uc-legal-footer { border-top:1px solid #e3e6ea; background:#f6f7f9; padding:32px 20px; font-family:Arial, Helvetica, sans-serif; color:#5b6573; font-size:13px; line-height:1.6; }
+      .uc-legal-inner { max-width:1180px; margin:0 auto; text-align:center; }
+      .uc-legal-footer p { margin:0 0 10px; }
+      .uc-legal-links { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:16px 0 14px !important; }
+      .uc-legal-links a { display:inline-flex; align-items:center; min-height:36px; padding:0 18px; border:1px solid var(--text, #0f172a); border-radius:999px; color:var(--text, #0f172a); background:transparent; font-family:"Manrope", sans-serif; font-size:12px; font-weight:800; letter-spacing:.02em; text-transform:uppercase; text-decoration:none; transition:background-color .28s ease, color .28s ease, border-color .28s ease; }
+      .uc-legal-links a:hover, .uc-legal-links a:focus-visible { border-color:var(--accent, #c41219); color:#fff; background:var(--accent, #c41219); }
+      .uc-legal-copy { font-size:12px; }
+      .deal-card { align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+      .login-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+      .login-row .deal-consent { margin: 0; }
+      .login-row .deal-consent label { align-items: center; }
+      .login-row .deal-consent input[type="checkbox"] { margin: 0; }
+      .login-link { color: var(--accent-dark); font-size: .76rem; font-weight: 700; text-transform: none; text-decoration: underline; text-underline-offset: 3px; }
+      .login-link:hover { color: var(--accent); }
+      .pw-wrap { position: relative; }
+      .pw-wrap input { padding-right: 64px; }
+      .pw-toggle { position: absolute; top: 50%; right: 8px; padding: 4px 8px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; transform: translateY(-50%); }
+      .pw-toggle:hover, .pw-toggle:focus-visible { color: var(--accent); }
+      .deal-form .login-fields { grid-template-columns: 1fr; }
+      .login-help { margin: 14px 0 0; color: var(--muted); font-size: .76rem; text-align: center; }
+      .login-help a { color: var(--text); font-weight: 700; text-transform: none; text-decoration: underline; text-underline-offset: 3px; }
+      .login-help a:hover { color: var(--accent); }
+    </style>
+  </head>
+  <body class="motion-site" id="top">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="motion-header" id="page-header">
+      <div class="motion-header__inner shell">
+        <a class="wordmark" href="index.html" aria-label="UNMEGH CAPITAL home"> <span>U</span>NMEGH &nbsp; <span>C</span>APITAL</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu">
+          <span></span><span></span><span class="sr-only">Open navigation</span>
+        </button>
+        <nav class="motion-nav" id="site-menu" aria-label="Main navigation">
+          <a href="index.html#about">About Us</a>
+          <a href="index.html#services">Services</a>
+          <a href="index.html#approach">Approach</a>
+          <a href="index.html#insights">Insights</a>
+          <a href="index.html#contact">Contact</a>
+          <a href="login.html" aria-current="page">Login</a>
+          <a class="nav-extra" href="deals.html">Deals of Companies</a>
+        </nav>
+        <a class="button button--primary header-cta" href="deals.html">Deals of Companies</a>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section class="deals" aria-labelledby="login-title">
+        <div class="shell deals__grid">
+          <div class="deals__intro">
+            <svg class="deals__arcs" viewBox="0 0 400 400" aria-hidden="true"><path d="M52 300A180 180 0 1 1 349 115M88 300A145 145 0 1 1 333 140M125 300A110 110 0 1 1 317 165" /></svg>
+            <p class="eyebrow">UNMEGH CAPITAL</p>
+            <h1 id="login-title">Client Login<span>.</span></h1>
+            <p>Sign in to view your mandates, shared documents and updates from our advisory team in one secure place.</p>
+            <ul class="deals__points">
+              <li><b>01</b>Secure access to your mandates</li>
+              <li><b>02</b>Confidential document sharing</li>
+              <li><b>03</b>Direct line to your advisory team</li>
+            </ul>
+          </div>
+
+          <div class="deal-card">
+            <p class="eyebrow">Login</p>
+            <p class="deal-card__lead">Enter your registered email and password to continue.</p>
+
+            <form class="deal-form" id="login-form" novalidate>
+              <fieldset class="login-fields">
+                <div><label for="l-email">Email Id <i>*</i></label><input id="l-email" name="email" type="email" autocomplete="username" required /><p class="form-error" id="e-l-email"></p></div>
+                <div><label for="l-password">Password <i>*</i></label><div class="pw-wrap"><input id="l-password" name="password" type="password" autocomplete="current-password" required /><button class="pw-toggle" type="button" aria-controls="l-password" aria-pressed="false">Show</button></div><p class="form-error" id="e-l-password"></p></div>
+              </fieldset>
+
+              <div class="login-row">
+                <div class="deal-consent"><label for="l-remember"><input id="l-remember" name="remember" type="checkbox" /><span>Remember me</span></label></div>
+                <a class="login-link" href="mailto:connect@unmeghcapital.com?subject=Client%20login%20-%20password%20reset">Forgot password?</a>
+              </div>
+
+              <button class="button button--primary deal-submit" type="submit">LOGIN</button>
+              <p class="deal-message" id="login-message" role="status" aria-live="polite"></p>
+              <p class="login-help">Not a client yet? <a href="index.html#contact">Contact us</a></p>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-ghost" aria-hidden="true">UNMEGH CAPITAL</div>
+    </footer>
+    <footer class="uc-legal-footer">
+      <div class="uc-legal-inner">
+        <p>UNMEGH CAPITAL is not registered with the Securities and Exchange Board of India (SEBI) as an Investment Adviser, Research Analyst, Stock Broker, Portfolio Manager or Merchant Banker, and is not registered with the Reserve Bank of India. We do not give buy, sell or hold recommendations on securities, manage investment portfolios, manage public issues, or hold client funds or securities.</p>
+        <p class="uc-legal-links">
+          <a href="important-information.html">Important Information</a>
+          <a href="privacy-notice.html">Privacy Notice</a>
+          <a href="mailto:connect@unmeghcapital.com">connect@unmeghcapital.com</a>
+        </p>
+        <p class="uc-legal-copy">&copy; 2026 UNMEGH CAPITAL. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/login.js"></script>
+  </body>
+</html>
