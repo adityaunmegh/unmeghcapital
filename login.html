@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Client login for UNMEGH CAPITAL." />
+    <meta name="description" content="Staff login for UNMEGH CAPITAL administrators and employees." />
     <meta name="robots" content="noindex" />
-    <title>Client Login | UNMEGH CAPITAL</title>
+    <title>Staff Login | UNMEGH CAPITAL</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet" />
@@ -74,6 +74,15 @@
       .pw-toggle { position: absolute; top: 50%; right: 8px; padding: 4px 8px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; transform: translateY(-50%); }
       .pw-toggle:hover, .pw-toggle:focus-visible { color: var(--accent); }
       .deal-form .login-fields { grid-template-columns: 1fr; }
+      .tel-wrap { display: flex; align-items: stretch; }
+      .tel-wrap span { display: grid; place-items: center; padding: 0 12px; border: 1px solid rgba(20,32,51,.16); border-right: 0; border-radius: 10px 0 0 10px; color: var(--text); background: #f1f3f6; font-size: .9rem; font-weight: 700; }
+      .tel-wrap input { border-radius: 0 10px 10px 0; }
+      .deal-form .otp-input { font-size: 1.35rem; font-weight: 800; letter-spacing: .5em; text-align: center; }
+      .mfa-app { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #f7f8fa; color: var(--text); font-size: .8rem; font-weight: 700; }
+      .mfa-app svg { flex: 0 0 auto; width: 26px; height: 26px; }
+      .mfa-app small { display: block; color: var(--muted); font-size: .72rem; font-weight: 600; }
+      .login-back { display: block; margin: 12px auto 0; padding: 4px 8px; border: 0; color: var(--muted); background: transparent; font: inherit; font-size: .76rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+      .login-back:hover { color: var(--accent); }
     </style>
   </head>
   <body class="motion-site" id="top">
@@ -104,31 +113,42 @@
           <div class="deals__intro">
             <svg class="deals__arcs" viewBox="0 0 400 400" aria-hidden="true"><path d="M52 300A180 180 0 1 1 349 115M88 300A145 145 0 1 1 333 140M125 300A110 110 0 1 1 317 165" /></svg>
             <p class="eyebrow">UNMEGH CAPITAL</p>
-            <h1 id="login-title">Client Login<span>.</span></h1>
-            <p>Sign in to view your mandates, shared documents and updates from our advisory team in one secure place.</p>
+            <h1 id="login-title">Staff Login<span>.</span></h1>
+            <p>Secure sign-in for UNMEGH CAPITAL administrators and employees. Access is restricted to authorised personnel only.</p>
             <ul class="deals__points">
-              <li><b>01</b>Secure access to your mandates</li>
-              <li><b>02</b>Confidential document sharing</li>
-              <li><b>03</b>Direct line to your advisory team</li>
+              <li><b>01</b>Administrators and employees only</li>
+              <li><b>02</b>Two-factor verification with Microsoft Authenticator</li>
+              <li><b>03</b>Confidential client and deal records</li>
             </ul>
           </div>
 
           <div class="deal-card">
-            <p class="eyebrow">Login</p>
-            <p class="deal-card__lead">Enter your registered email and password to continue.</p>
-
             <form class="deal-form" id="login-form" novalidate>
-              <fieldset class="login-fields">
-                <div><label for="l-email">Email Id <i>*</i></label><input id="l-email" name="email" type="email" autocomplete="username" required /><p class="form-error" id="e-l-email"></p></div>
-                <div><label for="l-password">Password <i>*</i></label><div class="pw-wrap"><input id="l-password" name="password" type="password" autocomplete="current-password" required /><button class="pw-toggle" type="button" aria-controls="l-password" aria-pressed="false">Show</button></div><p class="form-error" id="e-l-password"></p></div>
-              </fieldset>
-
-              <div class="login-row">
-                <div class="deal-consent"><label for="l-remember"><input id="l-remember" name="remember" type="checkbox" /><span>Remember me</span></label></div>
-                <a class="login-link" href="mailto:connect@unmeghcapital.com?subject=Client%20login%20-%20password%20reset">Forgot password?</a>
+              <div id="step-1">
+                <p class="eyebrow">Login</p>
+                <p class="deal-card__lead">Sign in with your registered mobile number and password.</p>
+                <fieldset class="login-fields">
+                  <div><label for="l-mobile">Mobile Number <i>*</i></label><div class="tel-wrap"><span aria-hidden="true">+91</span><input id="l-mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="username" placeholder="10-digit mobile number" aria-describedby="e-l-mobile" required /></div><p class="form-error" id="e-l-mobile"></p></div>
+                  <div><label for="l-password">Password <i>*</i></label><div class="pw-wrap"><input id="l-password" name="password" type="password" autocomplete="current-password" aria-describedby="e-l-password" required /><button class="pw-toggle" type="button" aria-controls="l-password" aria-pressed="false">Show</button></div><p class="form-error" id="e-l-password"></p></div>
+                </fieldset>
+                <div class="login-row">
+                  <span></span>
+                  <a class="login-link" href="mailto:connect@unmeghcapital.com?subject=Staff%20login%20-%20password%20reset">Forgot password?</a>
+                </div>
+                <button class="button button--primary deal-submit" type="submit">LOGIN</button>
               </div>
 
-              <button class="button button--primary deal-submit" type="submit">LOGIN</button>
+              <div id="step-2" hidden>
+                <p class="eyebrow">Verification</p>
+                <p class="deal-card__lead">Enter the 6-digit code from Microsoft Authenticator to finish signing in.</p>
+                <div class="mfa-app"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#c41219" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.4 7.5 10 4.3-1.6 7.5-5.4 7.5-10v-6z"/><path d="m8.6 12.2 2.4 2.4 4.6-4.8"/></svg><span>Microsoft Authenticator<small>Open the app and find the UNMEGH CAPITAL account</small></span></div>
+                <fieldset class="login-fields">
+                  <div><label for="l-code">Authenticator Code <i>*</i></label><input class="otp-input" id="l-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-describedby="e-l-code" /><p class="form-error" id="e-l-code"></p></div>
+                </fieldset>
+                <button class="button button--primary deal-submit" type="submit">VERIFY</button>
+                <button class="login-back" type="button" id="login-back">Back</button>
+              </div>
+
               <p class="deal-message" id="login-message" role="status" aria-live="polite"></p>
             </form>
           </div>
