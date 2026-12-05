@@ -1252,3 +1252,8 @@ body.motion-site {
 @media (max-width: 1023px) { .contact-form { height: auto; min-height: 700px; } }
 @media (max-width: 767px) { .contact-form { min-height: 0; } .contact-form input:not([type="checkbox"]), .contact-form select, .contact-form textarea { font-size: 16px; } }
 @media (max-width: 1023px) { .motion-nav { justify-content: flex-start; padding-top: 76px; } }
+
+/* Menu links: land section titles just below the fixed header */
+html { scroll-padding-top: 24px; }
+@media (max-width: 1023px) { html { scroll-padding-top: 50px; } }
+@media (max-width: 700px) { html { scroll-padding-top: 52px; } }
