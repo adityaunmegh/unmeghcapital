@@ -767,6 +767,7 @@ body.motion-site {
 /* Capability marquee */
 .capability-marquee { position: relative; z-index: 4; overflow: hidden; background: var(--text); }
 @media (min-width: 1024px) { .capability-marquee { margin-top: 10px; } }
+@media (max-width: 1023px) { .capability-marquee { margin: 110px 0 0; } .home-hero.section { padding-top: 40px; } }
 .capability-marquee::before, .capability-marquee::after { position: absolute; z-index: 1; top: 0; bottom: 0; width: clamp(40px, 8vw, 140px); content: ""; pointer-events: none; }
 .capability-marquee::before { left: 0; background: linear-gradient(90deg, var(--text), transparent); }
 .capability-marquee::after { right: 0; background: linear-gradient(270deg, var(--text), transparent); }
