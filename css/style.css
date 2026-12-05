@@ -1059,7 +1059,7 @@ body.motion-site {
 .motion-header,
 .motion-header.is-solid {
   background: rgba(243, 246, 251, .94);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 0;
   backdrop-filter: blur(16px);
 }
 .motion-header.is-hidden { transform: none; }
