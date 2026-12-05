@@ -11,7 +11,9 @@
   * { box-sizing:border-box; }
   body { margin:0; font-family:Georgia, "Times New Roman", serif; color:var(--ink); background:var(--bg); line-height:1.7; font-size:17px; }
   header { border-bottom:1px solid var(--line); padding:18px 24px; }
-  header a.logo { font-family:Arial, Helvetica, sans-serif; letter-spacing:.35em; font-weight:700; color:var(--brand); text-decoration:none; font-size:15px; }
+  header a.logo { display:inline-flex; align-items:baseline; font-family:Arial, Helvetica, sans-serif; font-weight:800; letter-spacing:-.045em; color:#111111; text-decoration:none; font-size:30px; line-height:1.1; }
+  header a.logo span { color:#c41219; font-size:41px; font-weight:800; }
+  @media (max-width:420px) { header a.logo { font-size:min(1.5rem,5.9vw); } header a.logo span { font-size:min(2.05rem,8.2vw); } }
   main { max-width:780px; margin:0 auto; padding:48px 24px 64px; }
   h1 { font-size:34px; color:var(--brand); margin:0 0 6px; font-weight:normal; }
   .updated { color:var(--muted); font-family:Arial, Helvetica, sans-serif; font-size:14px; margin-bottom:36px; }
@@ -24,7 +26,7 @@
 </style>
 </head>
 <body>
-<header><a class="logo" href="index.html">UNMEGH&nbsp;&nbsp;CAPITAL</a></header>
+<header><a class="logo" href="index.html" aria-label="UNMEGH CAPITAL home"><span>U</span>NMEGH&nbsp;&nbsp;<span>C</span>APITAL</a></header>
 
 <main>
   <h1>Important Information</h1>
