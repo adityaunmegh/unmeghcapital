@@ -83,6 +83,7 @@ form?.addEventListener('submit', (event) => {
     name: value('f-name') ? '' : 'Please enter your name.',
     email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value('f-email')) ? '' : 'Please enter a valid email.',
     svc: value('f-svc') ? '' : 'Please choose a service.',
+    consent: document.getElementById('f-consent').checked ? '' : 'Please tick the box to agree before submitting.',
   };
   Object.entries(errors).forEach(([field, message]) => {
     document.getElementById(`e-${field}`).textContent = message;

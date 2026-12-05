@@ -990,8 +990,11 @@ body.motion-site {
 .contact-form select { color: #fff; }.contact-form select option { color: var(--text); background: #fff; }.contact-form textarea { min-height: 114px; resize: vertical; }
 .contact-form input:focus, .contact-form select:focus, .contact-form textarea:focus { border-color: var(--accent-light); box-shadow: 0 0 0 3px rgba(255,77,84,.2); }
 .contact-form__full { grid-column: 1 / -1; }
+.contact-form__consent label { display: flex; align-items: flex-start; gap: 10px; margin: 0; color: rgba(255,255,255,.82); font-size: .78rem; font-weight: 600; letter-spacing: 0; line-height: 1.5; cursor: pointer; }
+.contact-form__consent input[type="checkbox"] { flex: 0 0 auto; width: 18px; min-height: 0; height: 18px; margin: 2px 0 0; padding: 0; accent-color: var(--accent); cursor: pointer; }
+.contact-form__consent a { color: #fff; text-transform: none; letter-spacing: 0; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
 @media (min-width: 1024px) {
-  .contact-form { height: auto; align-self: stretch; grid-template-rows: auto auto auto 1fr auto auto; }
+  .contact-form { height: auto; align-self: stretch; grid-template-rows: auto auto auto 1fr auto auto auto; }
   .contact-form__message { display: flex; flex-direction: column; }
   .contact-form__message textarea { flex: 1; }
   .contact-details > div:last-child { padding-bottom: 0; }
