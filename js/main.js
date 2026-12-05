@@ -44,6 +44,32 @@ menuButton?.addEventListener('click', () => {
   document.body.classList.toggle('menu-open', !open);
 });
 document.querySelectorAll('.motion-nav a').forEach((link) => link.addEventListener('click', closeMenu));
+
+// Menu jumps: place the section title a fixed distance below the header at every screen width.
+const titleGap = 36;
+function sectionFromHash(hash) {
+  const target = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+  return target?.classList.contains('section') ? target : null;
+}
+function scrollToSection(section, smooth) {
+  const top = section.getBoundingClientRect().top + window.scrollY + parseFloat(getComputedStyle(section).paddingTop);
+  const headerHeight = header ? header.getBoundingClientRect().height : 0;
+  window.scrollTo({ top: Math.max(top - headerHeight - titleGap, 0), behavior: smooth && !reducedMotion ? 'smooth' : 'auto' });
+}
+document.querySelectorAll('a[href*="#"]').forEach((link) => link.addEventListener('click', (event) => {
+  const url = new URL(link.href, location.href);
+  if (url.pathname !== location.pathname) return;
+  const section = sectionFromHash(url.hash);
+  if (!section) return;
+  event.preventDefault();
+  closeMenu();
+  history.pushState(null, '', url.hash);
+  scrollToSection(section, true);
+}));
+window.addEventListener('load', () => {
+  const section = sectionFromHash(location.hash);
+  if (section) requestAnimationFrame(() => scrollToSection(section, false));
+});
 window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeMenu();
 });
