@@ -1260,3 +1260,6 @@ body.motion-site {
 html { scroll-padding-top: 0; }
 @media (max-width: 1023px) { html { scroll-padding-top: 50px; } }
 @media (max-width: 700px) { html { scroll-padding-top: 52px; } }
+
+/* Main section titles: slightly smaller */
+#who-we-are-title, #strengths-title, #services-title, #approach-title, #insights-title { font-size: clamp(1.95rem, 1.1rem + 3vw, 3.3rem); }
