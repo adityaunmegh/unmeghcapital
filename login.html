@@ -58,6 +58,8 @@
       .uc-legal-footer { border-top:1px solid #e3e6ea; background:#f6f7f9; padding:32px 20px; font-family:Arial, Helvetica, sans-serif; color:#5b6573; font-size:13px; line-height:1.6; }
       .uc-legal-inner { max-width:1180px; margin:0 auto; text-align:center; }
       .uc-legal-footer p { margin:0 0 10px; }
+      .uc-legal-inner > p:first-child { text-wrap: balance; }
+      @media (max-width: 899px) { .uc-br { display:none; } }
       .uc-legal-links { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:16px 0 14px !important; }
       .uc-legal-links a { display:inline-flex; align-items:center; min-height:36px; padding:0 18px; border:1px solid var(--text, #0f172a); border-radius:999px; color:var(--text, #0f172a); background:transparent; font-family:"Manrope", sans-serif; font-size:12px; font-weight:800; letter-spacing:.02em; text-transform:uppercase; text-decoration:none; transition:background-color .28s ease, color .28s ease, border-color .28s ease; }
       .uc-legal-links a:hover, .uc-legal-links a:focus-visible { border-color:var(--accent, #c41219); color:#fff; background:var(--accent, #c41219); }
@@ -194,7 +196,7 @@
     </footer>
     <footer class="uc-legal-footer">
       <div class="uc-legal-inner">
-        <p>UNMEGH CAPITAL is not registered with the Securities and Exchange Board of India (SEBI) as an Investment Adviser, Research Analyst, Stock Broker, Portfolio Manager or Merchant Banker, and is not registered with the Reserve Bank of India.</p>
+        <p>UNMEGH CAPITAL is not registered with the Securities and Exchange Board of India (SEBI) as an Investment Adviser, Research Analyst,<br class="uc-br" /> Stock Broker, Portfolio Manager or Merchant Banker, and is not registered with the Reserve Bank of India.</p>
         <p class="uc-legal-links">
           <a href="important-information.html">Important Information</a>
           <a href="privacy-notice.html">Privacy Notice</a>
